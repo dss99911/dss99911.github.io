@@ -11,9 +11,6 @@
     - 영어로 검색 (한국어 X)
     - 주제를 2~3 단어로 요약 (예: "happiness meditation", "brain neuroscience")
     - 추상적이면 관련 시각 키워드 사용 (예: "sunset peaceful" for 행복감)
-- 기술관련 글이면:
-  - devto에 올려주고, backlink 달아주세요.
-  - Threads에도 블로그 링크와 함께 홍보 글을 올려주세요 (threads MCP 사용).
 - 글 발행 후 검색엔진 인덱싱 요청:
   - IndexNow API로 Bing/Yandex 즉시 인덱싱 (아래 curl 명령 실행):
     ```bash
