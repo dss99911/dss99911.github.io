@@ -127,15 +127,6 @@
     },
   
     {
-      "title"    : "Linux 서버 보안 모델 완벽 가이드 - 시크릿 관리와 프로세스 격리",
-      "category" : "security",
-      "tags"     : "security, linux",
-      "url"      : "/blog/security/system/2026/01/25/linux-security-model.html",
-      "date"     : "2026-01-25",
-      "content"  : "한 줄 요약Linux는 “같은 유저 = 같은 권한”이 기본이다. 앱별 시크릿 격리는 OS가 기본 제공하지 않으므로, systemd + 별도 유저 + sudo 승인 조합으로 직접 설계해야 한다.AI 에이전트를 서버에서 돌릴 때 다시 보는 Linux 보안Claude Code, GitHub Copilot Workspace 같은 AI 에이전트를 서버에서 직접 쓰기 시작하면서, 평소 별 생각 없이 넘어가던 Linux 권한 모델을 다시 들여다보게 됐다. AI는 코드 작성, 파일 수정, 명령어 실행 등 유저가 할 수 있는 거의 모든 것을 ..."
-    },
-  
-    {
       "title"    : "Android ADB 무선 디버깅 완전 정리 - 보안 모델과 현실적인 대응 전략",
       "category" : "security",
       "tags"     : "security, android, adb, mobile-security",
@@ -145,30 +136,12 @@
     },
   
     {
-      "title"    : "macOS 보안 모델 완벽 가이드 - SSH, Keychain, TCC 중심",
-      "category" : "security",
-      "tags"     : "security, macos",
-      "url"      : "/blog/security/system/2026/01/24/macos-security-model.html",
-      "date"     : "2026-01-24",
-      "content"  : "한 줄 요약macOS는 “같은 사용자(UID) = 같은 권한”을 기본 전제로 한다. 따라서 실질적인 보안은 OS 기본 설정이 아니라 사용자가 신뢰 경계를 어떻게 설계하느냐에 달려 있다.1. macOS 보안 아키텍처 개요계층별 보안 메커니즘┌─────────────────────────────────────────────┐│           하드웨어 (Secure Enclave)          │├─────────────────────────────────────────────┤│    커널 (SIP, Sandbox, End..."
-    },
-  
-    {
       "title"    : "AWS EC2에 초간단 VPN 구축하기 (Oracle Cloud 추가)",
       "category" : "security",
       "tags"     : "security, vpn, network, cloud",
       "url"      : "/blog/security/network/2025/03/25/vpn.html",
       "date"     : "2025-03-25",
       "content"  : "배경해외에 있다보면, 국내에서만 접근 가능한 사이트들이 있는데,VPN서비스들을 이용하자니, 개인 정보가 유출될 염려도 있어서,가장 간단한 방법으로 VPN 구현WireGuard 가 보안, 속도, 설치 난이도가 다른 VPN이나 proxy보다 쉬워서, 이걸로 진행WireGuard를 선택한 이유            비교 항목      WireGuard      OpenVPN      IPSec                  코드 라인 수      ~4,000줄      ~100,000줄      복잡              속도   ..."
-    },
-  
-    {
-      "title"    : "YouTube Transcript API를 이용한 Python으로 YouTube 대본 가져오기",
-      "category" : "tools",
-      "tags"     : "python, youtube",
-      "url"      : "/blog/tools/python/2025/01/07/youtube-transcript.html",
-      "date"     : "2025-01-07",
-      "content"  : "YouTube Transcript API를 이용한 Python으로 YouTube 대본 가져오기YouTube Transcript API는 Python에서 YouTube 동영상 대본을 간편하게 가져올 수 있는 라이브러리입니다. 설치와 기본 사용법을 정리하고, 일부 서버 환경에서 만나기 쉬운 차단 이슈와 우회 방법도 함께 다룹니다.1. YouTube Transcript API 설치먼저, youtube-transcript-api를 설치합니다. 아래 명령어를 실행하세요.pip install youtube-transcript-api2. ..."
     },
   
     {
