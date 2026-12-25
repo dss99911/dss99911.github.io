@@ -10,7 +10,7 @@ permalink: /tags/
   <div id="tag-filter" class="tag-filter" style="display: none;">
     <span class="filter-label">Filtering by:</span>
     <span id="current-tag" class="current-tag"></span>
-    <a href="/tags/" class="clear-filter">Clear filter</a>
+    <a href="{{ '/tags/' | relative_url }}" class="clear-filter">Clear filter</a>
   </div>
 
   <div id="all-tags" class="all-tags">
@@ -18,7 +18,7 @@ permalink: /tags/
     <div class="tag-cloud">
       {% assign sorted_tags = site.tags | sort_natural %}
       {% for tag in sorted_tags %}
-        <a href="/tags/?tag={{ tag[0] | url_encode }}" class="tag-item" data-tag="{{ tag[0] }}">
+        <a href="{{ '/tags/' | relative_url }}?tag={{ tag[0] | url_encode }}" class="tag-item" data-tag="{{ tag[0] }}">
           {{ tag[0] }} <span class="tag-count">{{ tag[1].size }}</span>
         </a>
       {% endfor %}

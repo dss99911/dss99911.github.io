@@ -8,7 +8,7 @@ description: "직접 구현한 양자화에서 int8 은 손실 없이 크기를 
 image: /assets/images/posts/llm-study/06_quant_tradeoff.png
 ---
 
-> 이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 6편입니다. 전체 구성은 [개요](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-overview.html)에 있습니다.
+> 이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 6편입니다. 전체 구성은 [개요](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html)에 있습니다.
 
 > 직접 만든 모델에서 int8 은 크기를 절반(23.1 → 12.5MB)으로 줄이면서 손실이 전혀 없었습니다(perplexity 5.99 그대로). int4 는 **32개씩 묶어 스케일을 따로 두면**(group-32) 6.06 으로 거의 유지됐지만, 행렬 전체에 스케일 하나를 쓰면 6.47 로 나빠졌습니다. 공개 모델 SmolLM2-135M 을 MLX 로 4bit 양자화하면 크기 −71%, 생성 속도 ×1.9 가 됐고, perplexity 는 8.20 → 11.36 으로 꽤 나빠졌습니다.
 
@@ -65,18 +65,18 @@ convert("HuggingFaceTB/SmolLM2-135M-Instruct", mlx_path=path, quantize=True, q_b
 
 (임베딩 행렬은 fp16 으로 남겨서, 크기가 비트 수에 정확히 비례하지는 않습니다.)
 
-![weights](https://dss99911.github.io/assets/images/posts/llm-study/06_quant_weights.png)
+![weights](https://jeonghyeon.kim/blog/assets/images/posts/llm-study/06_quant_weights.png)
 
 - **왼쪽**: MLP 행렬 하나의 가중치 분포. 대부분 0 근처에 몰려 있습니다. 주황 선이 "행렬 전체 스케일" int4 의 16개 눈금입니다. 극단값 하나가 스케일을 정하기 때문에 눈금이 넓게 퍼지고, 정작 가중치가 몰린 0 근처에는 눈금이 몇 개 없습니다.
 - **오른쪽**: 한 행의 가중치 64개를 반올림한 결과. 그룹별 스케일(파랑)은 원래 값(회색)을 잘 따라가고, 전체 스케일(주황)은 여러 값이 0 으로 뭉개집니다.
 
-![tradeoff](https://dss99911.github.io/assets/images/posts/llm-study/06_quant_tradeoff.png)
+![tradeoff](https://jeonghyeon.kim/blog/assets/images/posts/llm-study/06_quant_tradeoff.png)
 
 파랑은 그룹·기준 방식, 주황은 그룹 없이 스케일을 쓰는 방식입니다. int4 group-32 는 그룹마다 스케일을 저장하는 비용으로 0.66MB 가 늘지만 품질은 거의 그대로입니다. GGUF 의 Q4 계열, MLX 의 q4, GPTQ/AWQ 모두 이 그룹 방식을 씁니다. int2 에서는 무너집니다.
 
 ## 6b. 실제 모델: SmolLM2-135M-Instruct + MLX
 
-![mlx](https://dss99911.github.io/assets/images/posts/llm-study/06_mlx.png)
+![mlx](https://jeonghyeon.kim/blog/assets/images/posts/llm-study/06_mlx.png)
 
 | 변형 | 디스크 | 최대 메모리 | 생성 속도 | prefill 속도 | perplexity |
 |---|---|---|---|---|---|
@@ -103,4 +103,4 @@ convert("HuggingFaceTB/SmolLM2-135M-Instruct", mlx_path=path, quantize=True, q_b
 
 ---
 
-[연재 개요](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-overview.html) · 이전: [5 — 증류](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-05-distill.html) · 다음: [7 — 성능 튜닝](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-07-perf.html)
+[연재 개요](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html) · 이전: [5 — 증류](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-05-distill.html) · 다음: [7 — 성능 튜닝](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-07-perf.html)

@@ -10,7 +10,7 @@ redirect_from:
 tags: [android, architecture, kotlin]
 image: /assets/images/posts/thumbnails/architecture-refactoring.png
 ---
-![](/assets/images/posts/android/1_grWLNKMDiveBfzwv_FDjAA.webp)
+![]({{ site.baseurl }}/assets/images/posts/android/1_grWLNKMDiveBfzwv_FDjAA.webp)
 
 This is one of [series of Simple Android Architecture](https://github.com/dss99911/kotlin-simple-architecture/tree/android-architecture). and you can check sample code there.
 

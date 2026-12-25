@@ -8,7 +8,7 @@ description: "bf16 은 학습을 1.6배, KV cache 는 생성을 2배 빠르게 �
 image: /assets/images/posts/llm-study/07_perf.png
 ---
 
-> 이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 7편입니다. 전체 구성은 [개요](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-overview.html)에 있습니다.
+> 이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 7편입니다. 전체 구성은 [개요](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html)에 있습니다.
 
 > 네 가지를 쟀습니다. **bf16** 은 학습 속도를 약 1.6배 올렸습니다(27k → 43k tokens/s). **KV cache** 는 생성 속도를 2배 올렸고(496 → 1,024 tok/s), 출력은 똑같았습니다. **투기적 디코딩**은 출력이 똑같았지만 오히려 0.6배로 느려졌습니다. 이 크기에서는 작은 draft 모델이 생각만큼 싸지 않았기 때문입니다. 학습 메모리는 **gradient accumulation** 으로 2.5배(같은 기울기·같은 속도), **checkpointing** 으로 4배(속도 −26%) 줄었습니다.
 
@@ -75,7 +75,7 @@ for i, blk in enumerate(self.blocks):
 
 ## 출력
 
-![perf](https://dss99911.github.io/assets/images/posts/llm-study/07_perf.png)
+![perf](https://jeonghyeon.kim/blog/assets/images/posts/llm-study/07_perf.png)
 
 ### A. 학습 처리량 (11.4M 모델, 문맥 256)
 
@@ -125,7 +125,7 @@ for i, blk in enumerate(self.blocks):
 
 메모리 차이가 잘 보이도록 더 큰 모델(12층, 512차원, 문맥 256, 약 3,900만 파라미터)로 쟀습니다. 네 설정 모두 한 번 업데이트에 쓰는 배치는 64 입니다.
 
-![memory](https://dss99911.github.io/assets/images/posts/llm-study/07b_memory.png)
+![memory](https://jeonghyeon.kim/blog/assets/images/posts/llm-study/07b_memory.png)
 
 | 설정 | forward 직후 GPU 메모리 | 처리량 |
 |---|---|---|
@@ -152,4 +152,4 @@ for i, blk in enumerate(self.blocks):
 
 ---
 
-[연재 개요](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-overview.html) · 이전: [6 — 양자화](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-06-quantize.html) · 다음: [8 — LoRA](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-08-lora.html)
+[연재 개요](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html) · 이전: [6 — 양자화](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-06-quantize.html) · 다음: [8 — LoRA](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-08-lora.html)

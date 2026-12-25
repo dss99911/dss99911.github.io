@@ -1,5 +1,12 @@
 # 블로그
 
+주소는 `https://jeonghyeon.kim/blog/` 이고 파일은 개인 서버가 내보낸다(2026-12-25 GitHub Pages 에서 옮김).
+
+- **발행**: `main` 에 push → GitHub Actions 가 빌드하고 링크를 검사한 뒤 완성본을 `built` 브랜치에 올림 → 서버가 2분마다 확인해 가져감. 발행 확인은 Actions 성공과 `https://jeonghyeon.kim/blog/...` 의 200 두 가지를 본다.
+- **옛 주소** `dss99911.github.io` 는 GitHub Pages 에 남아 모든 글을 새 주소로 넘긴다(`scripts/make_redirects.py`). 그림, `app-ads.txt`, 소유 확인 파일, `eye-exercise/` 는 옛 주소에 그대로 둔다.
+- **글 안의 링크**는 `https://jeonghyeon.kim/blog/...` 로 쓰거나 `{{ site.baseurl }}` 을 붙인다. `/ai/...`, `/assets/...` 처럼 쓰면 링크 검사(`scripts/check_site.py`)가 빌드를 멈춘다.
+- **서버 설정**은 이 공개 저장소에 두지 않는다. 워크스페이스 `works/game-site/deploy/blog/` 에 있다. 같은 도메인의 첫 화면·게임·`robots.txt`·`ads.txt` 는 워크스페이스 `works/game-site`, 학습실 `/llm-lab/` 은 `works/llm-study/web` 이 맡는다.
+
 - **글 작성 후 git push 직전, 추가/수정된 글 전체를 다시 읽고 아래 "발행 전 민감정보 검토" 항목을 직접 점검할 것.** grep만으로 끝내지 말 것.
 - 글 올릴 때, git 푸시후, 빌드 성공하는지 github action 확인해 주세요.
 - 다이어그램이 필요한 경우, mermaid diagram 사용해주세요.
@@ -14,9 +21,9 @@
 - 글 발행 후 검색엔진 인덱싱 요청:
   - IndexNow API로 Bing/Yandex 즉시 인덱싱 (아래 curl 명령 실행):
     ```bash
-    curl -X POST "https://api.indexnow.org/indexnow" -H "Content-Type: application/json" -d '{"host":"dss99911.github.io","key":"739e9dcd5dbd219665779e8ca983584f","keyLocation":"https://dss99911.github.io/739e9dcd5dbd219665779e8ca983584f.txt","urlList":["새글URL"]}'
+    curl -X POST "https://api.indexnow.org/indexnow" -H "Content-Type: application/json" -d '{"host":"jeonghyeon.kim","key":"739e9dcd5dbd219665779e8ca983584f","keyLocation":"https://jeonghyeon.kim/739e9dcd5dbd219665779e8ca983584f.txt","urlList":["새글URL"]}'
     ```
-  - `submit_sitemap` 도구로 `https://dss99911.github.io/sitemap.xml` 제출 (Google)
+  - `submit_sitemap` 도구로 `https://jeonghyeon.kim/blog/sitemap.xml` 제출 (Google)
 
 ## Front Matter 규칙
 - `date` front matter는 **절대 수정하지 마세요**. Jekyll이 URL 생성에 사용하므로 변경 시 URL이 바뀌어 Google 인덱싱이 깨집니다.
@@ -43,7 +50,7 @@
 이미 본인이 의도적으로 공개한 정보로 검토 패스:
 - 이메일: `dss99911@gmail.com`
 - GitHub: `dss99911`
-- 도메인: `dss99911.github.io` (과거 `jeonghyeon.kim`)
+- 도메인: `jeonghyeon.kim` (2026-12-25 까지 `dss99911.github.io`)
 - 닉네임 "Hyun" / Tech Blog 운영자 본인 정보 (about.md, resume.md 공개 내용)
 
 ### 의심 항목 발견 시
@@ -56,6 +63,6 @@
 의심 항목이 없으면 그대로 push 진행.
 
 ## 블로그 URL 형식
-블로그 글 공유 시 URL 형식: `https://dss99911.github.io/{categories}/{yyyy}/{MM}/{dd}/{파일명}.html`
+블로그 글 공유 시 URL 형식: `https://jeonghyeon.kim/blog/{categories}/{yyyy}/{MM}/{dd}/{파일명}.html`
 - 예시: `_posts/knowledge/health/2026-01-05-vitamin-c.md`
-- URL: `https://dss99911.github.io/knowledge/health/2026/01/05/vitamin-c.html`
+- URL: `https://jeonghyeon.kim/blog/knowledge/health/2026/01/05/vitamin-c.html`

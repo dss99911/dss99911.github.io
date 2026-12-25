@@ -8,7 +8,7 @@ description: "사전학습 모델에 답 부분에서만 손실을 계산하는 
 image: /assets/images/posts/llm-study/02_sft_full.png
 ---
 
-> 이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 2편입니다. 전체 구성은 [개요](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-overview.html)에 있습니다.
+> 이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 2편입니다. 전체 구성은 [개요](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html)에 있습니다.
 
 > 사전학습 모델에 `<|user|>질문<|assistant|>답<|end|>` 형식의 예시를 보여주고, **답 부분에서만** 손실을 계산해 학습했습니다. 그 결과 모델이 질문 뒤에 이야기를 이어 쓰는 대신 답을 하고 멈추게 됐습니다. 처음 보는 덧셈 정답률은 0% 에서 1000스텝에 36%, 2500스텝에 98% 로 올랐습니다.
 
@@ -50,7 +50,7 @@ def make_batch(n):
 
 ## 입력: 손실 마스크
 
-![loss mask](https://dss99911.github.io/assets/images/posts/llm-study/02_mask.png)
+![loss mask](https://jeonghyeon.kim/blog/assets/images/posts/llm-study/02_mask.png)
 
 학습 열은 프롬프트와 응답을 이어 붙인 것입니다. 회색(프롬프트) 위치는 정답 라벨을 `-100` 으로 바꿔 손실에서 빼고, 파란색(응답 + `<|end|>`) 위치만 학습합니다. 이렇게 하는 이유:
 
@@ -72,11 +72,11 @@ def make_batch(n):
 
 1000스텝 실행 (3편 RL 의 출발점):
 
-![sft 1000](https://dss99911.github.io/assets/images/posts/llm-study/02_sft.png)
+![sft 1000](https://jeonghyeon.kim/blog/assets/images/posts/llm-study/02_sft.png)
 
 2500스텝까지 계속한 실행:
 
-![sft full](https://dss99911.github.io/assets/images/posts/llm-study/02_sft_full.png)
+![sft full](https://jeonghyeon.kim/blog/assets/images/posts/llm-study/02_sft_full.png)
 
 | 스텝 | 250 | 500 | 750 | 1000 | 1250 | 1500 | 2000 | 2500 |
 |---|---|---|---|---|---|---|---|---|
@@ -103,4 +103,4 @@ def make_batch(n):
 
 ---
 
-[연재 개요](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-overview.html) · 이전: [1 — 사전학습](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-01-pretrain.html) · 다음: [3 — 강화학습 GRPO](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-03-rl-grpo.html)
+[연재 개요](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html) · 이전: [1 — 사전학습](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-01-pretrain.html) · 다음: [3 — 강화학습 GRPO](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-03-rl-grpo.html)

@@ -8,7 +8,7 @@ description: "선생 모델의 확률 분포로 배운 66만 파라미터 학생
 image: /assets/images/posts/llm-study/05_distill.png
 ---
 
-> 이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 5편입니다. 전체 구성은 [개요](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-overview.html)에 있습니다.
+> 이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 5편입니다. 전체 구성은 [개요](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html)에 있습니다.
 
 > 66만 파라미터 학생 모델 두 개를 같은 데이터·같은 시드로 1500스텝 학습했습니다. 정답 토큰만 본 학생은 검증 손실 2.487, 선생 모델(1143만)의 확률 분포까지 본 학생은 **2.376** 이었습니다. 증류한 학생은 1100스텝 만에 일반 학생의 1500스텝 성적을 넘었습니다. 대신 매 스텝 선생 모델도 돌려야 해서 시간은 2.3배 걸렸습니다. 선생이 **쓴 글**로 가르치는 시퀀스 증류는 같은 양의 실제 글보다 나빴습니다(2.604 vs 2.515). 선생이 쓴 글의 오류까지 배웠기 때문입니다.
 
@@ -79,7 +79,7 @@ real = train[: len(synth)]                                          # same numbe
 
 ## 출력
 
-![distill](https://dss99911.github.io/assets/images/posts/llm-study/05_distill.png)
+![distill](https://jeonghyeon.kim/blog/assets/images/posts/llm-study/05_distill.png)
 
 | 스텝 | 일반 학생 val CE | 증류 학생 val CE | 차이 |
 |---|---|---|---|
@@ -103,7 +103,7 @@ real = train[: len(synth)]                                          # same numbe
 
 선생(1편 모델)이 실제 이야기의 첫 3토큰을 받아 이야기 12,000편(2,016,095토큰)을 이어 썼습니다(temperature 1, 3분). 같은 학생 구조·스텝·배치로, 같은 양(2.0M 토큰)의 실제 이야기와 비교했습니다. 평가는 둘 다 **실제 이야기** 검증 세트입니다.
 
-![seq distill](https://dss99911.github.io/assets/images/posts/llm-study/05b_seq_distill.png)
+![seq distill](https://jeonghyeon.kim/blog/assets/images/posts/llm-study/05b_seq_distill.png)
 
 | 학생이 본 데이터 | 1500스텝 후 val CE (실제 텍스트 기준) |
 |---|---|
@@ -114,7 +114,7 @@ real = train[: len(synth)]                                          # same numbe
 선생이 쓴 글의 예: `Once upon a time, there was a pale boy named Tim. He loved to play with his teddy bear and sister. ... Tim's sister, Sue, saw him lemon and said, ...`
 
 - **이 실험에서는 선생이 쓴 글이 실제 글보다 나빴습니다.** 선생의 검증 loss 가 1.80 이라 선생이 쓴 글에는 `saw him lemon` 같은 오류가 섞여 있고, 학생은 그 오류까지 배웁니다. 시퀀스 증류의 품질 상한은 선생이 만든 데이터의 품질입니다.
-- 그래서 실전에서는 **선생이 학생보다 훨씬 크고**, 정답을 검증하거나 걸러낸 데이터만 씁니다. 공개 모델로 한 [11편](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-11-public-models.html)에서는 정답만 골라 쓰자 학생이 선생보다 높은 정답률을 냈습니다.
+- 그래서 실전에서는 **선생이 학생보다 훨씬 크고**, 정답을 검증하거나 걸러낸 데이터만 씁니다. 공개 모델로 한 [11편](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-11-public-models.html)에서는 정답만 골라 쓰자 학생이 선생보다 높은 정답률을 냈습니다.
 - 실제 데이터가 충분하면 실제 데이터가 낫고, 실제 데이터가 없거나(예: 추론 과정, 특정 형식의 답변) 비쌀 때 시퀀스 증류가 의미가 있습니다.
 
 ## 꼭 이해할 것
@@ -134,4 +134,4 @@ real = train[: len(synth)]                                          # same numbe
 
 ---
 
-[연재 개요](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-overview.html) · 이전: [4 — 평가](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-04-eval.html) · 다음: [6 — 양자화](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-06-quantize.html)
+[연재 개요](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html) · 이전: [4 — 평가](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-04-eval.html) · 다음: [6 — 양자화](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-06-quantize.html)

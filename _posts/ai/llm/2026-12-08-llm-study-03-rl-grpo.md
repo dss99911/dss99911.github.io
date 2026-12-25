@@ -8,7 +8,7 @@ description: "GRPO 를 라이브러리 없이 직접 구현해, 정답을 보여
 image: /assets/images/posts/llm-study/03_grpo.png
 ---
 
-> 이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 3편입니다. 전체 구성은 [개요](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-overview.html)에 있습니다.
+> 이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 3편입니다. 전체 구성은 [개요](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html)에 있습니다.
 
 > SFT 모델(덧셈 정답률 36.2%)에게 정답을 알려주지 않았습니다. 모델이 스스로 낸 답 8개를 채점해서 "평균보다 나은 답은 더 자주, 못한 답은 덜 자주" 내도록 업데이트했습니다. 500스텝(2.9분) 뒤 처음 보는 문제 정답률이 **54.4%** 로 올랐습니다(학습률 2배로는 58.0%). 150스텝만 돌린 첫 시도는 30.8% 로 끝났습니다. RL 평가값은 출렁임이 커서, 한 점만 보고 판단하면 틀린다는 것도 이 단계에서 직접 겪었습니다.
 
@@ -79,7 +79,7 @@ opt.step()
 
 ## 그래프
 
-![grpo](https://dss99911.github.io/assets/images/posts/llm-study/03_grpo.png)
+![grpo](https://jeonghyeon.kim/blog/assets/images/posts/llm-study/03_grpo.png)
 
 - **왼쪽 — 샘플 보상**: temperature 1 로 뽑은 답의 정답률. 처음 20스텝 평균 18% → 마지막 20스텝 평균 42%.
 - **가운데 — 시험 정답률 (greedy, 학습에 안 쓴 500문제)**: 36.2% → 54.4%. 오르내림이 있지만 추세는 꾸준히 올라갑니다.
@@ -94,7 +94,7 @@ opt.step()
 | 기본 (위 그래프) | 1e-5 | 500 | 54.4% | |
 | 비교 | 2e-5 | 500 | **58.0%** | 400스텝 58.8% → 450스텝 51.0% → 500스텝 58.0% |
 
-![grpo try1](https://dss99911.github.io/assets/images/posts/llm-study/03_grpo_try1.png)
+![grpo try1](https://jeonghyeon.kim/blog/assets/images/posts/llm-study/03_grpo_try1.png)
 
 첫 시도는 마지막 평가 한 번에서 30.8% 로 끝나서, 처음에는 "학습률이 커서 망가졌다"고 판단했습니다. 그런데 학습률은 그대로 두고 500스텝까지 돌리니 58.0% 로 오히려 가장 좋았습니다. 그러니 첫 시도의 하락은 학습률 탓이라기보다 두 가지가 겹친 결과로 보입니다.
 
@@ -130,4 +130,4 @@ RL 은 샘플링한 답이 매번 달라서 기울기 잡음이 크고, 평가�
 
 ---
 
-[연재 개요](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-overview.html) · 이전: [2 — SFT](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-02-sft.html) · 다음: [4 — 평가](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-04-eval.html)
+[연재 개요](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html) · 이전: [2 — SFT](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-02-sft.html) · 다음: [4 — 평가](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-04-eval.html)

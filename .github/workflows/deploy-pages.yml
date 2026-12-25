@@ -1,14 +1,15 @@
-name: Deploy to GitHub Pages
+name: Deploy blog
 
+# Builds the site, checks its links, then publishes two things:
+#  - branch `built`: the finished site. the web server pulls it and serves https://jeonghyeon.kim/blog/
+#  - GitHub Pages (dss99911.github.io): pages that forward to the new address
 on:
   push:
-    branches: [main]
+    branches: [main, jeonghyeon-kim]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: "pages"
@@ -19,6 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: ruby/setup-ruby@v1
         with:
@@ -28,8 +31,6 @@ jobs:
         run: |
           bundle lock --add-platform x86_64-linux
           bundle install --jobs 4
-
-      - uses: actions/configure-pages@v5
 
       - name: Build Jekyll
         run: |
@@ -46,13 +47,58 @@ jobs:
         env:
           JEKYLL_ENV: production
 
+      - name: Check links
+        run: |
+          set +e
+          python3 scripts/check_site.py _site /blog > /tmp/links.log; rc=$?
+          cat /tmp/links.log
+          [ $rc -eq 0 ] || echo "::error title=Broken links::$(awk 'BEGIN{ORS="%0A"} {print}' /tmp/links.log)"
+          exit $rc
+
+      - run: python3 scripts/make_redirects.py _site _redirects
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: _site
+          include-hidden-files: true
+          retention-days: 3
+
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: _site
+          path: _redirects
 
-  deploy:
+  publish:
+    # the only job that can write to the repository; it runs no third-party code
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+
+      - name: Update branch `built`
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          url="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git clone -q --depth 1 --branch built "$url" out 2>/dev/null || { git init -q -b built out; git -C out remote add origin "$url"; }
+          rsync -a --delete --exclude .git site/ out/
+          cd out
+          git config user.name "GitHub Action"; git config user.email "action@github.com"
+          git add -A
+          git diff --cached --quiet || { git commit -q -m "Build ${GITHUB_SHA::7}"; git push -q origin built; }
+
+  deploy:
+    needs: publish
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

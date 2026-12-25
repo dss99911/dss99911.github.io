@@ -12,6 +12,8 @@ LLM 이 어떻게 만들어지는지 글로 읽는 것과 직접 돌려 보는 �
 
 모든 숫자, 출력, 그래프는 실제 실행 결과입니다. 단계 대부분이 몇 분 안에 끝납니다.
 
+> **눌러 보며 배우고 싶다면**: 이 연재를 브라우저에서 직접 학습시켜 볼 수 있는 [LLM 학습실](https://jeonghyeon.kim/llm-lab/)로 다시 만들었습니다. 최신 모델 구조와 이미지·소리·영상까지 다룹니다. [소개 글](https://jeonghyeon.kim/blog/ai/llm/2026/12/25/llm-visual-lab.html)
+
 ## 전체 흐름
 
 ```mermaid
@@ -42,18 +44,18 @@ flowchart LR
 
 | 편 | 주제 | 결과 한 줄 |
 |---|---|---|
-| [0](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-00-tokenizer.html) | 토크나이저 | BPE 를 직접 구현, 글자 3.68개 = 토큰 1개 |
-| [1](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-01-pretrain.html) | 사전학습 | 10분, loss 7.71 → 1.80. 의미 없는 조각이 문법에 맞는 이야기로 |
-| [2](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-02-sft.html) | SFT | 질문에 답하고 멈추게 됨. 덧셈 0% → 36% (오래 하면 98%) |
-| [3](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-03-rl-grpo.html) | 강화학습 GRPO | 정답 없이 채점만으로 덧셈 36% → 54% |
-| [4](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-04-eval.html) | 평가 | 덧셈을 얻은 대신 이야기 perplexity 5.99 → 7.22 (망각) |
-| [5](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-05-distill.html) | 증류 | 선생의 확률 분포로 배운 학생이 더 낫고, 선생이 쓴 글로 배우면 오히려 나쁨 |
-| [6](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-06-quantize.html) | 양자화 | int8 은 손실 없음, int4 는 그룹 스케일이 핵심. MLX 4bit 로 생성 1.9배 |
-| [7](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-07-perf.html) | 성능 튜닝 | bf16 학습 1.6배, KV cache 2배, 투기적 디코딩은 이 크기에선 오히려 느림 |
-| [8](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-08-lora.html) | LoRA | LoRA 만으로는 덧셈 7%. 숫자 임베딩 10행을 같이 학습하니 79% |
-| [9](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-09-dpo.html) | DPO | 기본 DPO 는 정답 확률까지 깎아 36% → 17%. 보완해도 효과는 정답 SFT 에서 나옴 |
-| [10](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-10-rlhf.html) | RLHF | 보상 모델 → RL 로 주제 언급 48% → 89%. 대신 주제 단어 반복(보상 해킹) |
-| [11](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-11-public-models.html) | 공개 모델 | TRL GRPO 로 27% → 84%, 360M 정답 증류로 95%. 모델이 안 하는 행동은 둘 다 못 가르침 |
+| [0](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-00-tokenizer.html) | 토크나이저 | BPE 를 직접 구현, 글자 3.68개 = 토큰 1개 |
+| [1](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-01-pretrain.html) | 사전학습 | 10분, loss 7.71 → 1.80. 의미 없는 조각이 문법에 맞는 이야기로 |
+| [2](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-02-sft.html) | SFT | 질문에 답하고 멈추게 됨. 덧셈 0% → 36% (오래 하면 98%) |
+| [3](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-03-rl-grpo.html) | 강화학습 GRPO | 정답 없이 채점만으로 덧셈 36% → 54% |
+| [4](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-04-eval.html) | 평가 | 덧셈을 얻은 대신 이야기 perplexity 5.99 → 7.22 (망각) |
+| [5](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-05-distill.html) | 증류 | 선생의 확률 분포로 배운 학생이 더 낫고, 선생이 쓴 글로 배우면 오히려 나쁨 |
+| [6](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-06-quantize.html) | 양자화 | int8 은 손실 없음, int4 는 그룹 스케일이 핵심. MLX 4bit 로 생성 1.9배 |
+| [7](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-07-perf.html) | 성능 튜닝 | bf16 학습 1.6배, KV cache 2배, 투기적 디코딩은 이 크기에선 오히려 느림 |
+| [8](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-08-lora.html) | LoRA | LoRA 만으로는 덧셈 7%. 숫자 임베딩 10행을 같이 학습하니 79% |
+| [9](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-09-dpo.html) | DPO | 기본 DPO 는 정답 확률까지 깎아 36% → 17%. 보완해도 효과는 정답 SFT 에서 나옴 |
+| [10](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-10-rlhf.html) | RLHF | 보상 모델 → RL 로 주제 언급 48% → 89%. 대신 주제 단어 반복(보상 해킹) |
+| [11](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-11-public-models.html) | 공개 모델 | TRL GRPO 로 27% → 84%, 360M 정답 증류로 95%. 모델이 안 하는 행동은 둘 다 못 가르침 |
 
 처음이라면 0편부터 순서대로 읽기를 권합니다. 각 편은 "하는 일 → 핵심 코드 → 실제 입력과 출력 → 그래프 → 꼭 이해할 것 → 직접 해볼 실험" 순서입니다.
 
@@ -81,4 +83,4 @@ flowchart LR
 
 ---
 
-다음: [0 — 토크나이저](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-00-tokenizer.html)
+다음: [0 — 토크나이저](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-00-tokenizer.html)

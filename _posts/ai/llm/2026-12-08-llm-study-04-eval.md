@@ -8,7 +8,7 @@ description: "사전학습·SFT·RL 체크포인트를 같은 잣대로 재 보�
 image: /assets/images/posts/llm-study/04_eval.png
 ---
 
-> 이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 4편입니다. 전체 구성은 [개요](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-overview.html)에 있습니다.
+> 이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 4편입니다. 전체 구성은 [개요](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html)에 있습니다.
 
 > 세 체크포인트(사전학습 → SFT → RL)를 같은 잣대로 쟀습니다. 덧셈 정답률은 0% → 36.2% → 54.4% 로 올랐습니다. 반대로 이야기 perplexity 는 5.99 → 7.22 → 7.26 으로 **나빠졌습니다**. 새 능력을 얻는 대신 원래 능력 일부를 잃는 "망각"이 숫자로 보입니다.
 
@@ -55,7 +55,7 @@ def addition_accuracy(model, tok, pairs, temperature=0.0):
 
 ## 출력
 
-![eval](https://dss99911.github.io/assets/images/posts/llm-study/04_eval.png)
+![eval](https://jeonghyeon.kim/blog/assets/images/posts/llm-study/04_eval.png)
 
 | 단계 | 이야기 perplexity ↓ | 덧셈 정답률 ↑ | 올림 있는 문제 | 올림 없는 문제 |
 |---|---|---|---|---|
@@ -93,4 +93,4 @@ def addition_accuracy(model, tok, pairs, temperature=0.0):
 
 ---
 
-[연재 개요](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-overview.html) · 이전: [3 — 강화학습 GRPO](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-03-rl-grpo.html) · 다음: [5 — 증류](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-05-distill.html)
+[연재 개요](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html) · 이전: [3 — 강화학습 GRPO](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-03-rl-grpo.html) · 다음: [5 — 증류](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-05-distill.html)

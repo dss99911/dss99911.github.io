@@ -8,7 +8,7 @@ description: "정답·오답 쌍 2,903개로 DPO 를 적용하자 덧셈 정답�
 image: /assets/images/posts/llm-study/09_dpo.png
 ---
 
-> 이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 9편입니다. 전체 구성은 [개요](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-overview.html)에 있습니다.
+> 이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 9편입니다. 전체 구성은 [개요](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html)에 있습니다.
 
 > 3편과 같은 덧셈 과제에, 모델이 낸 정답·오답 쌍 2,903개로 DPO 를 적용했습니다. 기본 DPO 는 정답률을 **36.2% → 16.8% 로 망쳤습니다.** 쌍 판별은 점점 잘하게 됐지만, 정답의 확률까지 함께 깎았기 때문입니다. chosen 에 SFT 손실(NLL)을 더하니 49.4% 로 올랐습니다. 그런데 NLL 만 쓴 실행도 50.2% 였습니다. 이 과제에서 효과는 DPO 가 아니라 "자기가 맞힌 답으로 다시 SFT" 하는 데서 왔습니다.
 
@@ -66,11 +66,11 @@ if args.nll:                                     # (변형) 정답 자체의 확
 
 기본 DPO:
 
-![dpo](https://dss99911.github.io/assets/images/posts/llm-study/09_dpo.png)
+![dpo](https://jeonghyeon.kim/blog/assets/images/posts/llm-study/09_dpo.png)
 
 DPO + NLL (왼쪽 손실 그래프는 DPO 항과 NLL 항을 합친 값이라, ln 2 기준선과 비교하면 안 됩니다):
 
-![dpo nll](https://dss99911.github.io/assets/images/posts/llm-study/09_dpo_nll.png)
+![dpo nll](https://jeonghyeon.kim/blog/assets/images/posts/llm-study/09_dpo_nll.png)
 
 ## 읽는 법
 
@@ -95,4 +95,4 @@ DPO + NLL (왼쪽 손실 그래프는 DPO 항과 NLL 항을 합친 값이라, ln
 
 ---
 
-[연재 개요](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-overview.html) · 이전: [8 — LoRA](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-08-lora.html) · 다음: [10 — RLHF](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-10-rlhf.html)
+[연재 개요](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html) · 이전: [8 — LoRA](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-08-lora.html) · 다음: [10 — RLHF](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-10-rlhf.html)

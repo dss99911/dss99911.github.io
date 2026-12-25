@@ -8,7 +8,7 @@ description: "SmolLM2-135M 의 덧셈 정답률을 TRL GRPO 로 27%에서 84%로
 image: /assets/images/posts/llm-study/12_public_distill.png
 ---
 
-> 이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 11편입니다. 전체 구성은 [개요](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-overview.html)에 있습니다.
+> 이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 11편입니다. 전체 구성은 [개요](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html)에 있습니다.
 
 > 직접 만든 모델 대신 공개 모델 **SmolLM2-135M-Instruct** 에 같은 두 기법을 실제 라이브러리로 적용했습니다. 과제는 "What is 47+38? Reply with only the number." 입니다. **TRL 의 GRPOTrainer**(5분)로 정답률이 27% → 84% 가 됐고, **360M 선생의 정답만 골라 SFT 한 증류**(7분)로는 27% → 95% 가 되어 선생(91%)을 넘었습니다. 그런데 두 방법 모두 "숫자만 답하라"는 형식은 끝내 0% 였습니다. RL 은 모델이 한 번도 하지 않은 행동을 가르치지 못했고, 증류는 학습 데이터의 4% 에만 있던 형식을 옮기지 못했습니다.
 
@@ -46,7 +46,7 @@ flowchart LR
 
 ### 핵심 코드
 
-직접 짠 [3편의 GRPO](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-03-rl-grpo.html) 와 같은 알고리즘을 라이브러리로 돌립니다. 핵심은 보상 함수 두 개를 넘기는 것뿐입니다.
+직접 짠 [3편의 GRPO](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-03-rl-grpo.html) 와 같은 알고리즘을 라이브러리로 돌립니다. 핵심은 보상 함수 두 개를 넘기는 것뿐입니다.
 
 ```python
 def reward_correct(completions, answer, **kw):
@@ -62,7 +62,7 @@ trainer = GRPOTrainer(model=model, reward_funcs=[reward_correct, reward_format],
 trainer.train()
 ```
 
-![public grpo](https://dss99911.github.io/assets/images/posts/llm-study/11_public_grpo.png)
+![public grpo](https://jeonghyeon.kim/blog/assets/images/posts/llm-study/11_public_grpo.png)
 
 | | 학습 전 | 150스텝 후 (4.9분) |
 |---|---|---|
@@ -87,7 +87,7 @@ for i, (q, a) in enumerate(train):
     data.append((q, (bare or sorted(good, key=len))[0].strip()))  # 숫자만인 답 우선, 없으면 가장 짧은 답
 ```
 
-![public distill](https://dss99911.github.io/assets/images/posts/llm-study/12_public_distill.png)
+![public distill](https://jeonghyeon.kim/blog/assets/images/posts/llm-study/12_public_distill.png)
 
 | | 정답률 | 형식 준수 |
 |---|---|---|
@@ -125,4 +125,4 @@ for i, (q, a) in enumerate(train):
 
 ---
 
-[연재 개요](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-overview.html) · 이전: [10 — RLHF](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-10-rlhf.html)
+[연재 개요](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html) · 이전: [10 — RLHF](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-10-rlhf.html)

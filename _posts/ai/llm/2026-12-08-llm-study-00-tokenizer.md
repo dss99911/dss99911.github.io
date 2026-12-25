@@ -8,7 +8,7 @@ description: "BPE 토크나이저를 직접 구현해 1788번의 merge 로 이�
 image: /assets/images/posts/llm-study/00_bpe.png
 ---
 
-> 이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 0편입니다. 전체 구성은 [개요](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-overview.html)에 있습니다.
+> 이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 0편입니다. 전체 구성은 [개요](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html)에 있습니다.
 
 > 모델은 글자를 모릅니다. 정수(토큰 id)만 봅니다. BPE 토크나이저는 "가장 자주 붙어 나오는 두 조각을 하나로 합친다"를 1788번 반복해서, 이야기 텍스트를 글자 수의 약 1/3.7 개 토큰으로 압축하는 규칙을 0.5초 만에 학습했습니다.
 
@@ -82,7 +82,7 @@ for k in range(n_merges):
 
 **인코딩 예시** — 65글자 문장이 24개 토큰이 됩니다:
 
-![token boundaries](https://dss99911.github.io/assets/images/posts/llm-study/00_tokens.png)
+![token boundaries](https://jeonghyeon.kim/blog/assets/images/posts/llm-study/00_tokens.png)
 
 ```text
 입력 : Tom said, "I think my ball fell into the pit." It cost 125 coins.
@@ -106,7 +106,7 @@ id   : [736, 322, 44, 316, 73, 1121, 623, 469, 1061, 706, 262, 278, 273, 400, 43
 
 ## 그래프
 
-![bpe](https://dss99911.github.io/assets/images/posts/llm-study/00_bpe.png)
+![bpe](https://jeonghyeon.kim/blog/assets/images/posts/llm-study/00_bpe.png)
 
 - **왼쪽**: merge 할 때마다 그 쌍이 몇 번 나왔는지. 첫 merge(`he`)는 약 14만 번, 마지막은 약 100번입니다. 뒤로 갈수록 드문 조각만 남아서, 어휘를 더 키워도 얻는 것이 줄어듭니다.
 - **오른쪽**: 어휘 크기별 압축률. 256(바이트만)에서는 토큰 1개 ≈ 글자 1개이고, 2048에서는 토큰 1개 ≈ 3.68글자입니다.
@@ -126,4 +126,4 @@ id   : [736, 322, 44, 316, 73, 1121, 623, 469, 1061, 706, 262, 278, 273, 400, 43
 
 ---
 
-[연재 개요](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-overview.html) · 다음: [1 — 사전학습](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-01-pretrain.html)
+[연재 개요](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html) · 다음: [1 — 사전학습](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-01-pretrain.html)

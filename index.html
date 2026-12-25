@@ -20,7 +20,7 @@ title: Home
   <h2>Popular Tags</h2>
   <div class="tag-cloud" id="tag-cloud">
     {% for tag in site.tags %}
-      <a href="/tags/?tag={{ tag[0] | url_encode }}" class="tag-item" data-count="{{ tag[1].size }}" style="display:none;">
+      <a href="{{ '/tags/' | relative_url }}?tag={{ tag[0] | url_encode }}" class="tag-item" data-count="{{ tag[1].size }}" style="display:none;">
         {{ tag[0] }} <span class="tag-count">{{ tag[1].size }}</span>
       </a>
     {% endfor %}

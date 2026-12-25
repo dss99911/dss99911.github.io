@@ -8,7 +8,7 @@ description: "선호 쌍 5,021개로 보상 모델을 학습하고 GRPO 로 최�
 image: /assets/images/posts/llm-study/10_rlhf_big.png
 ---
 
-> 이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 10편입니다. 전체 구성은 [개요](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-overview.html)에 있습니다.
+> 이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 10편입니다. 전체 구성은 [개요](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html)에 있습니다.
 
 > 4편에서 SFT 모델이 "Tell me a story about a cat." 의 주제를 절반쯤 무시하는 것을 봤습니다. 사람 대신 규칙으로 선호를 매긴 쌍 5,021개로 **보상 모델**을 학습했고(처음 보는 쌍 판별 89.6%), 그 점수를 GRPO 로 최대화했습니다. 1분 만에 주제를 언급하는 이야기가 48% → **89%** 가 됐습니다. 그런데 이야기당 주제 단어는 1.4개 → 6.6개로 늘었습니다("The cat said to the cat, "Come with me, cat!""). 보상 모델이 좋아하는 것을 과하게 하는 **보상 해킹**이 같이 일어났습니다.
 
@@ -58,11 +58,11 @@ chosen 도 이야기로서 더 좋지는 않습니다. 라벨러가 보는 것�
 
 쌍 5,021개 실행:
 
-![rlhf big](https://dss99911.github.io/assets/images/posts/llm-study/10_rlhf_big.png)
+![rlhf big](https://jeonghyeon.kim/blog/assets/images/posts/llm-study/10_rlhf_big.png)
 
 쌍 497개 실행 (보상 모델이 약해도 주제 언급률은 올랐습니다):
 
-![rlhf](https://dss99911.github.io/assets/images/posts/llm-study/10_rlhf.png)
+![rlhf](https://jeonghyeon.kim/blog/assets/images/posts/llm-study/10_rlhf.png)
 
 같은 요청에 대한 RL 후 이야기 (쌍 5,021개 실행):
 
@@ -93,4 +93,4 @@ chosen 도 이야기로서 더 좋지는 않습니다. 라벨러가 보는 것�
 
 ---
 
-[연재 개요](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-overview.html) · 이전: [9 — DPO](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-09-dpo.html) · 다음: [11 — 공개 모델에 RL 과 증류](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-11-public-models.html)
+[연재 개요](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html) · 이전: [9 — DPO](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-09-dpo.html) · 다음: [11 — 공개 모델에 RL 과 증류](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-11-public-models.html)

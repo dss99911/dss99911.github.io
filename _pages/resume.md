@@ -6,7 +6,7 @@ permalink: /resume/
 
 # 김 정 현
 
-[dss99911@gmail.com](mailto:dss99911@gmail.com) | [GitHub](https://github.com/dss99911) | [LinkedIn](http://www.linkedin.com/in/hyun-kim-7149b7b0) | [Blog](https://dss99911.github.io/)
+[dss99911@gmail.com](mailto:dss99911@gmail.com) | [GitHub](https://github.com/dss99911) | [LinkedIn](http://www.linkedin.com/in/hyun-kim-7149b7b0) | [Blog](https://jeonghyeon.kim/blog/)
 
 ---
 
@@ -80,9 +80,9 @@ permalink: /resume/
 - 인도 은행별 SMS 패턴을 분석하고 금융 거래 정보를 구조화하여 추출하는 엔진 전체 설계 및 개발 (Android + Spring + Spark)
 
 **베이스 아키텍처 개발** — 팀 전체가 사용하는 개발 프레임워크 구축
-- API 호출 boilerplate 10줄 → 1줄로 축소 ([블로그](/mobile/android/2023/12/24/coroutine-retrofit.html))
-- RecyclerView 리스트 구현을 2줄로 단순화, 페이징 자동 지원 ([블로그](/mobile/android/2023/12/24/recyclerview-without-redundancy.html))
-- [피쳐별 모듈화](/mobile/android/2023/12/24/simple-architecture-refactoring-to-new-arhictecture.html), [테스트 방법론](/mobile/android/2023/12/24/testing-efficiently.html), [boilerplate 최소화](/mobile/android/2023/12/24/reduce-boiler-plate-code.html) 등 6편의 기술 블로그 시리즈
+- API 호출 boilerplate 10줄 → 1줄로 축소 ([블로그]({{ site.baseurl }}/android/architecture/2023/12/20/coroutine-retrofit.html))
+- RecyclerView 리스트 구현을 2줄로 단순화, 페이징 자동 지원
+- [피쳐별 모듈화]({{ site.baseurl }}/android/architecture/2023/12/22/simple-architecture-refactoring-to-new-arhictecture.html), [테스트 방법론]({{ site.baseurl }}/android/architecture/2023/12/22/testing-efficiently.html), [boilerplate 최소화]({{ site.baseurl }}/android/architecture/2023/12/23/reduce-boiler-plate-code.html) 등 6편의 기술 블로그 시리즈
 
 **기타 성과**
 - 선불 요금 확인 서비스 개발 ([장관상 수상](http://www.mobiinside.com/kr/2018/12/06/press-balancehero-2/))
@@ -117,4 +117,4 @@ permalink: /resume/
 ## 기타
 
 - **어학** — 한국어 네이티브, 영어 비즈니스 (인도 5년 — 장기출장 2년 + 주재 3년), 인도네시아어 일상회화 (인도네시아 원격근무 중)
-- **블로그** — [dss99911.github.io](https://dss99911.github.io/)
+- **블로그** — [jeonghyeon.kim/blog](https://jeonghyeon.kim/blog/)

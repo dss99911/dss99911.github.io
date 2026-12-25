@@ -8,7 +8,7 @@ description: "LoRA 만으로는 덧셈 정답률이 4~7%에 그쳤지만, 고정
 image: /assets/images/posts/llm-study/08_lora_summary.png
 ---
 
-> 이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 8편입니다. 전체 구성은 [개요](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-overview.html)에 있습니다.
+> 이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 8편입니다. 전체 구성은 [개요](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html)에 있습니다.
 
 > 2편과 같은 SFT 를 LoRA 로 해 봤습니다. 원래 가중치는 고정하고 작은 저랭크 행렬만 학습합니다. LoRA 만으로는 학습률·랭크를 바꿔도 덧셈 정답률이 4~7% 에 그쳤습니다(full SFT 38%). 원인은 **숫자 토큰의 임베딩이 고정돼 있던 것**이었습니다. 숫자 10개 토큰의 임베딩 행(파라미터 3,840개)만 학습 대상에 더하자 **78.8%** 로 full SFT 의 두 배가 됐습니다. 망각(이야기 perplexity 상승)은 학습률이 클수록 커졌습니다.
 
@@ -59,11 +59,11 @@ model.tok.weight.register_hook(lambda g: g * mask)
 | LoRA r=32 | 118만 (9.29%) | 5e-3 | 5.8% | 8.05 |
 | LoRA r=32 + 숫자 임베딩 10행 | 118.5만 (9.32%) | 2e-3 | **78.8%** | 7.63 |
 
-![lora summary](https://dss99911.github.io/assets/images/posts/llm-study/08_lora_summary.png)
+![lora summary](https://jeonghyeon.kim/blog/assets/images/posts/llm-study/08_lora_summary.png)
 
 첫 실행(full, r4, r32)의 학습 곡선:
 
-![lora](https://dss99911.github.io/assets/images/posts/llm-study/08_lora.png)
+![lora](https://jeonghyeon.kim/blog/assets/images/posts/llm-study/08_lora.png)
 
 | | full SFT | LoRA r=32 |
 |---|---|---|
@@ -92,4 +92,4 @@ model.tok.weight.register_hook(lambda g: g * mask)
 
 ---
 
-[연재 개요](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-overview.html) · 이전: [7 — 성능 튜닝](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-07-perf.html) · 다음: [9 — DPO](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-09-dpo.html)
+[연재 개요](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html) · 이전: [7 — 성능 튜닝](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-07-perf.html) · 다음: [9 — DPO](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-09-dpo.html)

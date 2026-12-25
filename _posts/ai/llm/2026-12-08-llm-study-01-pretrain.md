@@ -8,7 +8,7 @@ description: "1143만 파라미터 GPT 를 M5 맥북에서 10분 사전학습해
 image: /assets/images/posts/llm-study/01_loss.png
 ---
 
-> 이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 1편입니다. 전체 구성은 [개요](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-overview.html)에 있습니다.
+> 이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 1편입니다. 전체 구성은 [개요](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html)에 있습니다.
 
 > 1143만 파라미터 GPT 를 TinyStories 579만 토큰으로 10분(3000스텝, 약 4.2 epoch) 학습했습니다. 손실은 무작위 추측 수준인 7.71에서 1.80으로 떨어졌습니다. 출력도 무의미한 조각에서 문법에 맞는 이야기로 바뀌었습니다. 가르친 것은 "다음 토큰 맞히기" 하나뿐입니다.
 
@@ -83,7 +83,7 @@ for step in range(1, args.steps + 1):
 
 ## 그래프
 
-![pretraining loss](https://dss99911.github.io/assets/images/posts/llm-study/01_loss.png)
+![pretraining loss](https://jeonghyeon.kim/blog/assets/images/posts/llm-study/01_loss.png)
 
 - **시작점 7.71 ≈ ln(2048) = 7.62**: 학습 전 모델은 2048개 토큰에 거의 균등한 확률을 줍니다. 이 값이 "아무것도 모르는 상태"의 기준선입니다.
 - **최종 val loss 1.80 = perplexity 6.0**: 매 토큰마다 후보가 평균 6개 정도로 좁혀졌다는 뜻입니다 (perplexity = e^loss).
@@ -107,4 +107,4 @@ for step in range(1, args.steps + 1):
 
 ---
 
-[연재 개요](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-overview.html) · 이전: [0 — 토크나이저](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-00-tokenizer.html) · 다음: [2 — SFT](https://dss99911.github.io/ai/llm/2026/12/08/llm-study-02-sft.html)
+[연재 개요](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html) · 이전: [0 — 토크나이저](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-00-tokenizer.html) · 다음: [2 — SFT](https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-02-sft.html)

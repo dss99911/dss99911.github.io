@@ -17,7 +17,7 @@ permalink: /about/
 
 ## Resume
 
-- [이력서 보기](/resume/)
+- [이력서 보기]({{ '/resume/' | relative_url }})
 
 ## Contact
 
