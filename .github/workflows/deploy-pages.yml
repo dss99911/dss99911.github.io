@@ -5,7 +5,7 @@ name: Deploy blog
 #  - GitHub Pages (dss99911.github.io): pages that forward to the new address
 on:
   push:
-    branches: [main, jeonghyeon-kim]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
