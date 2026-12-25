@@ -1,0 +1,219 @@
+[
+  
+    {
+      "title"    : "브라우저에서 LLM을 직접 학습시켜 보는 학습실: 토크나이저부터 이미지 생성까지 20개 장",
+      "category" : "ai",
+      "tags"     : "llm, webgpu, visualization, reinforcement-learning, multimodal, diffusion",
+      "url"      : "/blog/ai/llm/2026/12/25/llm-visual-lab.html",
+      "date"     : "2026-12-25",
+      "content"  : "맥북에서 LLM 직접 학습하기 연재를 눌러 보고 돌려 보는 페이지로 다시 만들었습니다. 설치할 것은 없습니다. 학습 버튼을 누르면 보고 있는 브라우저의 GPU가 작은 GPT를 처음부터 학습시킵니다.LLM 학습실 열기학습 버튼에는 WebGPU가 되는 최신 Chrome, Edge, Safari가 필요합니다. 나머지 화면은 다른 브라우저에서도 볼 수 있습니다. 학습한 모델을 실행하는 장은 가중치를 약 12MB씩 내려받으므로 와이파이를 권합니다.무엇을 볼 수 있나flowchart LR    A[\"모델 만들기&lt;br/&gt;토크나이..."
+    },
+  
+    {
+      "title"    : "맥북에서 LLM 직접 학습하기 11 — 공개 모델에 RL 과 증류: TRL GRPO, 360M → 135M",
+      "category" : "ai",
+      "tags"     : "llm, trl, grpo, distillation, smollm2",
+      "url"      : "/blog/ai/llm/2026/12/08/llm-study-11-public-models.html",
+      "date"     : "2026-12-08",
+      "content"  : "  이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 11편입니다. 전체 구성은 개요에 있습니다.  직접 만든 모델 대신 공개 모델 SmolLM2-135M-Instruct 에 같은 두 기법을 실제 라이브러리로 적용했습니다. 과제는 “What is 47+38? Reply with only the number.” 입니다. TRL 의 GRPOTrainer(5분)로 정답률이 27% → 84% 가 됐고, 360M 선생의 정답만 골라 SFT 한 증류(7분)로..."
+    },
+  
+    {
+      "title"    : "맥북에서 LLM 직접 학습하기 10 — RLHF: 보상 모델과 보상 해킹",
+      "category" : "ai",
+      "tags"     : "llm, rlhf, reward-model, reward-hacking, alignment",
+      "url"      : "/blog/ai/llm/2026/12/08/llm-study-10-rlhf.html",
+      "date"     : "2026-12-08",
+      "content"  : "  이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 10편입니다. 전체 구성은 개요에 있습니다.  4편에서 SFT 모델이 “Tell me a story about a cat.” 의 주제를 절반쯤 무시하는 것을 봤습니다. 사람 대신 규칙으로 선호를 매긴 쌍 5,021개로 보상 모델을 학습했고(처음 보는 쌍 판별 89.6%), 그 점수를 GRPO 로 최대화했습니다. 1분 만에 주제를 언급하는 이야기가 48% → 89% 가 됐습니다. 그런데 이야기당 ..."
+    },
+  
+    {
+      "title"    : "맥북에서 LLM 직접 학습하기 9 — DPO: 좋은 답·나쁜 답 쌍으로 학습하기",
+      "category" : "ai",
+      "tags"     : "llm, dpo, preference-learning, alignment, machine-learning",
+      "url"      : "/blog/ai/llm/2026/12/08/llm-study-09-dpo.html",
+      "date"     : "2026-12-08",
+      "content"  : "  이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 9편입니다. 전체 구성은 개요에 있습니다.  3편과 같은 덧셈 과제에, 모델이 낸 정답·오답 쌍 2,903개로 DPO 를 적용했습니다. 기본 DPO 는 정답률을 36.2% → 16.8% 로 망쳤습니다. 쌍 판별은 점점 잘하게 됐지만, 정답의 확률까지 함께 깎았기 때문입니다. chosen 에 SFT 손실(NLL)을 더하니 49.4% 로 올랐습니다. 그런데 NLL 만 쓴 실행도 50.2% 였습니다...."
+    },
+  
+    {
+      "title"    : "맥북에서 LLM 직접 학습하기 8 — LoRA: 가중치의 일부만 학습하는 미세조정",
+      "category" : "ai",
+      "tags"     : "llm, lora, fine-tuning, peft, machine-learning",
+      "url"      : "/blog/ai/llm/2026/12/08/llm-study-08-lora.html",
+      "date"     : "2026-12-08",
+      "content"  : "  이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 8편입니다. 전체 구성은 개요에 있습니다.  2편과 같은 SFT 를 LoRA 로 해 봤습니다. 원래 가중치는 고정하고 작은 저랭크 행렬만 학습합니다. LoRA 만으로는 학습률·랭크를 바꿔도 덧셈 정답률이 4~7% 에 그쳤습니다(full SFT 38%). 원인은 숫자 토큰의 임베딩이 고정돼 있던 것이었습니다. 숫자 10개 토큰의 임베딩 행(파라미터 3,840개)만 학습 대상에 더하자 78.8% 로..."
+    },
+  
+    {
+      "title"    : "맥북에서 LLM 직접 학습하기 7 — 성능 튜닝: 추측하지 말고 재기",
+      "category" : "ai",
+      "tags"     : "llm, performance, kv-cache, speculative-decoding, gradient-checkpointing",
+      "url"      : "/blog/ai/llm/2026/12/08/llm-study-07-perf.html",
+      "date"     : "2026-12-08",
+      "content"  : "  이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 7편입니다. 전체 구성은 개요에 있습니다.  네 가지를 쟀습니다. bf16 은 학습 속도를 약 1.6배 올렸습니다(27k → 43k tokens/s). KV cache 는 생성 속도를 2배 올렸고(496 → 1,024 tok/s), 출력은 똑같았습니다. 투기적 디코딩은 출력이 똑같았지만 오히려 0.6배로 느려졌습니다. 이 크기에서는 작은 draft 모델이 생각만큼 싸지 않았기 때문입니다. 학습 ..."
+    },
+  
+    {
+      "title"    : "맥북에서 LLM 직접 학습하기 6 — 양자화: 가중치를 적은 비트로 저장하기",
+      "category" : "ai",
+      "tags"     : "llm, quantization, int4, mlx, machine-learning",
+      "url"      : "/blog/ai/llm/2026/12/08/llm-study-06-quantize.html",
+      "date"     : "2026-12-08",
+      "content"  : "  이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 6편입니다. 전체 구성은 개요에 있습니다.  직접 만든 모델에서 int8 은 크기를 절반(23.1 → 12.5MB)으로 줄이면서 손실이 전혀 없었습니다(perplexity 5.99 그대로). int4 는 32개씩 묶어 스케일을 따로 두면(group-32) 6.06 으로 거의 유지됐지만, 행렬 전체에 스케일 하나를 쓰면 6.47 로 나빠졌습니다. 공개 모델 SmolLM2-135M 을 MLX 로 4..."
+    },
+  
+    {
+      "title"    : "맥북에서 LLM 직접 학습하기 5 — 증류: 큰 모델의 확률 분포로 작은 모델 가르치기",
+      "category" : "ai",
+      "tags"     : "llm, distillation, knowledge-distillation, pytorch, machine-learning",
+      "url"      : "/blog/ai/llm/2026/12/08/llm-study-05-distill.html",
+      "date"     : "2026-12-08",
+      "content"  : "  이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 5편입니다. 전체 구성은 개요에 있습니다.  66만 파라미터 학생 모델 두 개를 같은 데이터·같은 시드로 1500스텝 학습했습니다. 정답 토큰만 본 학생은 검증 손실 2.487, 선생 모델(1143만)의 확률 분포까지 본 학생은 2.376 이었습니다. 증류한 학생은 1100스텝 만에 일반 학생의 1500스텝 성적을 넘었습니다. 대신 매 스텝 선생 모델도 돌려야 해서 시간은 2.3배 걸렸습니다. ..."
+    },
+  
+    {
+      "title"    : "맥북에서 LLM 직접 학습하기 4 — 평가: 단계마다 무엇을 얻고 무엇을 잃었나",
+      "category" : "ai",
+      "tags"     : "llm, evaluation, perplexity, catastrophic-forgetting, machine-learning",
+      "url"      : "/blog/ai/llm/2026/12/08/llm-study-04-eval.html",
+      "date"     : "2026-12-08",
+      "content"  : "  이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 4편입니다. 전체 구성은 개요에 있습니다.  세 체크포인트(사전학습 → SFT → RL)를 같은 잣대로 쟀습니다. 덧셈 정답률은 0% → 36.2% → 54.4% 로 올랐습니다. 반대로 이야기 perplexity 는 5.99 → 7.22 → 7.26 으로 나빠졌습니다. 새 능력을 얻는 대신 원래 능력 일부를 잃는 “망각”이 숫자로 보입니다.이 단계에서 하는 일flowchart LR    A[\"1..."
+    },
+  
+    {
+      "title"    : "맥북에서 LLM 직접 학습하기 3 — 강화학습 GRPO: 정답 없이 채점만으로 가르치기",
+      "category" : "ai",
+      "tags"     : "llm, reinforcement-learning, grpo, pytorch, machine-learning",
+      "url"      : "/blog/ai/llm/2026/12/08/llm-study-03-rl-grpo.html",
+      "date"     : "2026-12-08",
+      "content"  : "  이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 3편입니다. 전체 구성은 개요에 있습니다.  SFT 모델(덧셈 정답률 36.2%)에게 정답을 알려주지 않았습니다. 모델이 스스로 낸 답 8개를 채점해서 “평균보다 나은 답은 더 자주, 못한 답은 덜 자주” 내도록 업데이트했습니다. 500스텝(2.9분) 뒤 처음 보는 문제 정답률이 54.4% 로 올랐습니다(학습률 2배로는 58.0%). 150스텝만 돌린 첫 시도는 30.8% 로 끝났습니다. RL ..."
+    },
+  
+    {
+      "title"    : "맥북에서 LLM 직접 학습하기 2 — SFT: 질문에 답하는 형식 가르치기",
+      "category" : "ai",
+      "tags"     : "llm, sft, fine-tuning, pytorch, machine-learning",
+      "url"      : "/blog/ai/llm/2026/12/08/llm-study-02-sft.html",
+      "date"     : "2026-12-08",
+      "content"  : "  이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 2편입니다. 전체 구성은 개요에 있습니다.  사전학습 모델에 &lt;|user|&gt;질문&lt;|assistant|&gt;답&lt;|end|&gt; 형식의 예시를 보여주고, 답 부분에서만 손실을 계산해 학습했습니다. 그 결과 모델이 질문 뒤에 이야기를 이어 쓰는 대신 답을 하고 멈추게 됐습니다. 처음 보는 덧셈 정답률은 0% 에서 1000스텝에 36%, 2500스텝에 98% 로 올랐습니다.이 ..."
+    },
+  
+    {
+      "title"    : "맥북에서 LLM 직접 학습하기 1 — 사전학습: 다음 토큰 맞히기만으로 말을 배운다",
+      "category" : "ai",
+      "tags"     : "llm, pretraining, gpt, pytorch, machine-learning",
+      "url"      : "/blog/ai/llm/2026/12/08/llm-study-01-pretrain.html",
+      "date"     : "2026-12-08",
+      "content"  : "  이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 1편입니다. 전체 구성은 개요에 있습니다.  1143만 파라미터 GPT 를 TinyStories 579만 토큰으로 10분(3000스텝, 약 4.2 epoch) 학습했습니다. 손실은 무작위 추측 수준인 7.71에서 1.80으로 떨어졌습니다. 출력도 무의미한 조각에서 문법에 맞는 이야기로 바뀌었습니다. 가르친 것은 “다음 토큰 맞히기” 하나뿐입니다.이 단계에서 하는 일flowchart LR    A..."
+    },
+  
+    {
+      "title"    : "맥북에서 LLM 직접 학습하기 0 — 토크나이저: 글자를 숫자로 바꾸는 규칙 배우기",
+      "category" : "ai",
+      "tags"     : "llm, tokenizer, bpe, pytorch, machine-learning",
+      "url"      : "/blog/ai/llm/2026/12/08/llm-study-00-tokenizer.html",
+      "date"     : "2026-12-08",
+      "content"  : "  이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 0편입니다. 전체 구성은 개요에 있습니다.  모델은 글자를 모릅니다. 정수(토큰 id)만 봅니다. BPE 토크나이저는 “가장 자주 붙어 나오는 두 조각을 하나로 합친다”를 1788번 반복해서, 이야기 텍스트를 글자 수의 약 1/3.7 개 토큰으로 압축하는 규칙을 0.5초 만에 학습했습니다.이 단계에서 하는 일flowchart LR    A[\"원문 텍스트\"] --&gt; B[\"사전 분할&lt;br..."
+    },
+  
+    {
+      "title"    : "맥북에서 LLM 직접 학습하기 — 연재 개요: 토크나이저부터 RLHF·증류·양자화까지",
+      "category" : "ai",
+      "tags"     : "llm, pytorch, mlx, reinforcement-learning, fine-tuning, macbook",
+      "url"      : "/blog/ai/llm/2026/12/08/llm-study-overview.html",
+      "date"     : "2026-12-08",
+      "content"  : "LLM 이 어떻게 만들어지는지 글로 읽는 것과 직접 돌려 보는 것은 다릅니다. 이 연재는 M5 맥북(메모리 32GB) 한 대에서 LLM 학습의 전 과정을 작은 규모로 직접 실행하고, 단계마다 실제로 무엇이 들어가고 무엇이 나왔는지 기록한 것입니다. 성능이 목적이 아니라 각 단계가 모델을 어떻게 바꾸는지 눈으로 보는 것이 목적입니다.모든 숫자, 출력, 그래프는 실제 실행 결과입니다. 단계 대부분이 몇 분 안에 끝납니다.  눌러 보며 배우고 싶다면: 이 연재를 브라우저에서 직접 학습시켜 볼 수 있는 LLM 학습실로 다시 만들었습니..."
+    },
+  
+    {
+      "title"    : "Linux 서버 보안 모델 완벽 가이드 - 시크릿 관리와 프로세스 격리",
+      "category" : "security",
+      "tags"     : "security, linux",
+      "url"      : "/blog/security/system/2026/01/25/linux-security-model.html",
+      "date"     : "2026-01-25",
+      "content"  : "한 줄 요약Linux는 “같은 유저 = 같은 권한”이 기본이다. 앱별 시크릿 격리는 OS가 기본 제공하지 않으므로, systemd + 별도 유저 + sudo 승인 조합으로 직접 설계해야 한다.AI 에이전트를 서버에서 돌릴 때 다시 보는 Linux 보안Claude Code, GitHub Copilot Workspace 같은 AI 에이전트를 서버에서 직접 쓰기 시작하면서, 평소 별 생각 없이 넘어가던 Linux 권한 모델을 다시 들여다보게 됐다. AI는 코드 작성, 파일 수정, 명령어 실행 등 유저가 할 수 있는 거의 모든 것을 ..."
+    },
+  
+    {
+      "title"    : "Android ADB 무선 디버깅 완전 정리 - 보안 모델과 현실적인 대응 전략",
+      "category" : "security",
+      "tags"     : "security, android, adb, mobile-security",
+      "url"      : "/blog/security/mobile/2026/01/25/adb-wireless-debugging-security.html",
+      "date"     : "2026-01-25",
+      "content"  : "Android 개발을 하다 보면 무선 ADB (adb tcpip / adb connect) 는 한 번 쓰면 다시 케이블로 돌아가기 힘든 기능입니다.하지만 항상 따라오는 질문이 있습니다.  “이거… 보안적으로 괜찮은가?”이 글은 단순 사용법을 넘어, ADB 무선 디버깅의 내부 동작 방식과 보안 모델을 끝까지 파본 정리입니다.목차  ADB 무선 디버깅의 두 가지 방식  adb tcpip 포트는 언제 열리는가?  Android IP 주소 알아내는 방법  ADB 인증 모델 이해하기  보안적으로 위험한 상황 분석  무선 ADB 연결 종..."
+    },
+  
+    {
+      "title"    : "macOS 보안 모델 완벽 가이드 - SSH, Keychain, TCC 중심",
+      "category" : "security",
+      "tags"     : "security, macos",
+      "url"      : "/blog/security/system/2026/01/24/macos-security-model.html",
+      "date"     : "2026-01-24",
+      "content"  : "한 줄 요약macOS는 “같은 사용자(UID) = 같은 권한”을 기본 전제로 한다. 따라서 실질적인 보안은 OS 기본 설정이 아니라 사용자가 신뢰 경계를 어떻게 설계하느냐에 달려 있다.1. macOS 보안 아키텍처 개요계층별 보안 메커니즘┌─────────────────────────────────────────────┐│           하드웨어 (Secure Enclave)          │├─────────────────────────────────────────────┤│    커널 (SIP, Sandbox, End..."
+    },
+  
+    {
+      "title"    : "AWS EC2에 초간단 VPN 구축하기 (Oracle Cloud 추가)",
+      "category" : "security",
+      "tags"     : "security, vpn, network, cloud",
+      "url"      : "/blog/security/network/2025/03/25/vpn.html",
+      "date"     : "2025-03-25",
+      "content"  : "배경해외에 있다보면, 국내에서만 접근 가능한 사이트들이 있는데,VPN서비스들을 이용하자니, 개인 정보가 유출될 염려도 있어서,가장 간단한 방법으로 VPN 구현WireGuard 가 보안, 속도, 설치 난이도가 다른 VPN이나 proxy보다 쉬워서, 이걸로 진행WireGuard를 선택한 이유            비교 항목      WireGuard      OpenVPN      IPSec                  코드 라인 수      ~4,000줄      ~100,000줄      복잡              속도   ..."
+    },
+  
+    {
+      "title"    : "YouTube Transcript API를 이용한 Python으로 YouTube 대본 가져오기",
+      "category" : "tools",
+      "tags"     : "python, youtube",
+      "url"      : "/blog/tools/python/2025/01/07/youtube-transcript.html",
+      "date"     : "2025-01-07",
+      "content"  : "YouTube Transcript API를 이용한 Python으로 YouTube 대본 가져오기YouTube Transcript API는 Python에서 YouTube 동영상 대본을 간편하게 가져올 수 있는 라이브러리입니다. 설치와 기본 사용법을 정리하고, 일부 서버 환경에서 만나기 쉬운 차단 이슈와 우회 방법도 함께 다룹니다.1. YouTube Transcript API 설치먼저, youtube-transcript-api를 설치합니다. 아래 명령어를 실행하세요.pip install youtube-transcript-api2. ..."
+    },
+  
+    {
+      "title"    : "macOS에서 OATH Toolkit과 Keychain으로 OTP 로그인 설정하기",
+      "category" : "security",
+      "tags"     : "security, macos, otp",
+      "url"      : "/blog/security/system/2024/11/30/otp.html",
+      "date"     : "2024-11-30",
+      "content"  : "macOS에서 OATH Toolkit과 Keychain으로 OTP 로그인 설정하기이 글에서는 macOS에서 OATH Toolkit과 Keychain을 사용해 안전하게 OTP(One-Time Password) 기반 인증을 구현하는 방법을 설명합니다. 또한, Keychain의 항상 허용(Always Allow) 설정의 보안 위험에 대해서도 다룹니다.1. OATH Toolkit 설치OATH Toolkit은 TOTP(Time-Based One-Time Password) 생성에 사용됩니다. macOS에서는 Homebrew를 통해 간단히..."
+    },
+  
+    {
+      "title"    : "Simple Android Architecture : MVVM concept and reduce boilerplate code on Activity/Fragment/ViewModel",
+      "category" : "android",
+      "tags"     : "android, kotlin, architecture",
+      "url"      : "/blog/android/architecture/2023/12/23/reduce-boiler-plate-code.html",
+      "date"     : "2023-12-23",
+      "content"  : "This is one of series of Simple Android Architecture. and you can check sample code there.This article shows how to reduce boilerplate and how to focus on business logic onlyPrerequisite  Jetpack Navigation  Koin  MVVMIndex  Inflate layout and binding ViewModel  To get Activity’s ViewModel or oth..."
+    },
+  
+    {
+      "title"    : "Simple Android Architecture : Testing efficiently with Android X",
+      "category" : "android",
+      "tags"     : "android, testing, architecture",
+      "url"      : "/blog/android/architecture/2023/12/22/testing-efficiently.html",
+      "date"     : "2023-12-22",
+      "content"  : "This is one of series of Simple Android Architecture. and you can check sample code there.Index  Merit and Demerit of testing  Requirement for testing  How to achieve the requirements  How to test  Thinking about TDD  Thinking about whole testing of client and serverMerit and Demerit of testingWh..."
+    },
+  
+    {
+      "title"    : "Simple Android Architecture : Refactoring to new architecture",
+      "category" : "android",
+      "tags"     : "android, architecture, kotlin",
+      "url"      : "/blog/android/architecture/2023/12/22/simple-architecture-refactoring-to-new-arhictecture.html",
+      "date"     : "2023-12-22",
+      "content"  : "This is one of series of Simple Android Architecture. and you can check sample code there.This article is about how to refactor with new base architecture(base architecture means that base code which is used on all the features. it includes utility classes as well)Index  Consideration of refactor..."
+    },
+  
+    {
+      "title"    : "Android Coroutine API Call and Error Handling in Retrofit2",
+      "category" : "android",
+      "tags"     : "android, kotlin, coroutine, architecture",
+      "url"      : "/blog/android/architecture/2023/12/20/coroutine-retrofit.html",
+      "date"     : "2023-12-20",
+      "content"  : "This is one of series of Simple Android Architecture. and you can check sample code there.In the Api call, There are 5 approaches explained on Kotlin coroutine TutorialThis article will explain the difference of each. and why we have to use Coroutine. and how to use it simple.  Threading  Callbac..."
+    }
+  
+]

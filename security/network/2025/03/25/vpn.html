@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/x-icon" href="/blog/favicon.ico">
+  <link rel="icon" type="image/png" sizes="512x512" href="/blog/assets/images/favicon-512.png">
+  <link rel="apple-touch-icon" href="/blog/assets/images/favicon-512.png"><!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>AWS EC2에 초간단 VPN 구축하기 (Oracle Cloud 추가) | Hyun’s Tech Blog</title>
+<meta name="generator" content="Jekyll v4.3.2" />
+<meta property="og:title" content="AWS EC2에 초간단 VPN 구축하기 (Oracle Cloud 추가)" />
+<meta property="og:locale" content="ko" />
+<meta name="description" content="배경 해외에 있다보면, 국내에서만 접근 가능한 사이트들이 있는데, VPN서비스들을 이용하자니, 개인 정보가 유출될 염려도 있어서, 가장 간단한 방법으로 VPN 구현" />
+<meta property="og:description" content="배경 해외에 있다보면, 국내에서만 접근 가능한 사이트들이 있는데, VPN서비스들을 이용하자니, 개인 정보가 유출될 염려도 있어서, 가장 간단한 방법으로 VPN 구현" />
+<link rel="canonical" href="https://jeonghyeon.kim/blog/security/network/2025/03/25/vpn.html" />
+<meta property="og:url" content="https://jeonghyeon.kim/blog/security/network/2025/03/25/vpn.html" />
+<meta property="og:site_name" content="Hyun’s Tech Blog" />
+<meta property="og:image" content="https://jeonghyeon.kim/blog/assets/images/posts/thumbnails/2025-03-26-vpn.png" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2025-03-25T16:57:37+00:00" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta property="twitter:image" content="https://jeonghyeon.kim/blog/assets/images/posts/thumbnails/2025-03-26-vpn.png" />
+<meta property="twitter:title" content="AWS EC2에 초간단 VPN 구축하기 (Oracle Cloud 추가)" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2026-05-30T09:30:00+00:00","datePublished":"2025-03-25T16:57:37+00:00","description":"배경 해외에 있다보면, 국내에서만 접근 가능한 사이트들이 있는데, VPN서비스들을 이용하자니, 개인 정보가 유출될 염려도 있어서, 가장 간단한 방법으로 VPN 구현","headline":"AWS EC2에 초간단 VPN 구축하기 (Oracle Cloud 추가)","image":"https://jeonghyeon.kim/blog/assets/images/posts/thumbnails/2025-03-26-vpn.png","mainEntityOfPage":{"@type":"WebPage","@id":"https://jeonghyeon.kim/blog/security/network/2025/03/25/vpn.html"},"url":"https://jeonghyeon.kim/blog/security/network/2025/03/25/vpn.html"}</script>
+<!-- End Jekyll SEO tag -->
+<link rel="stylesheet" href="/blog/assets/main.css">
+  <link rel="stylesheet" href="/blog/assets/css/styles.css?v=1798186252"><link type="application/atom+xml" rel="alternate" href="https://jeonghyeon.kim/blog/feed.xml" title="Hyun&apos;s Tech Blog" /><!-- Google AdSense -->
+  <meta name="google-adsense-account" content="ca-pub-9477841224623557">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9477841224623557" crossorigin="anonymous"></script>
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-GHZP83W9JE"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    gtag('config', 'G-GHZP83W9JE');
+  </script>
+
+  <!-- Mermaid Diagram Support -->
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: false });
+
+    // Convert Jekyll code blocks to mermaid diagrams
+    document.addEventListener('DOMContentLoaded', function() {
+      document.querySelectorAll('pre code.language-mermaid, div.language-mermaid pre code').forEach(function(codeBlock) {
+        const container = codeBlock.closest('div.language-mermaid') || codeBlock.parentElement;
+        const pre = document.createElement('pre');
+        pre.className = 'mermaid';
+        pre.textContent = codeBlock.textContent;
+        container.replaceWith(pre);
+      });
+      mermaid.run();
+    });
+  </script>
+</head>
+<body><header class="site-header" role="banner">
+  <div class="wrapper">
+    <a class="site-title" rel="author" href="/blog/">Hyun&#39;s Tech Blog</a>
+
+    <nav class="site-nav">
+      <input type="checkbox" id="nav-trigger" class="nav-trigger" />
+      <label for="nav-trigger">
+        <span class="menu-icon">
+          <svg viewBox="0 0 18 15" width="18px" height="15px">
+            <path d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.032C17.335,0,18,0.665,18,1.484L18,1.484z M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.032C17.335,6.031,18,6.696,18,7.516L18,7.516z M18,13.516C18,14.335,17.335,15,16.516,15H1.484 C0.665,15,0,14.335,0,13.516l0,0c0-0.82,0.665-1.483,1.484-1.483h15.032C17.335,12.031,18,12.695,18,13.516L18,13.516z"/>
+          </svg>
+        </span>
+      </label>
+
+      <div class="trigger">
+        <a class="page-link" href="/blog/search/">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle;">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.35-4.35"></path>
+          </svg>
+        </a><a class="page-link" href="/blog/">Home</a><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                Security
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Mobile/">Mobile</a><a class="dropdown-item" href="/blog/Network/">Network</a><a class="dropdown-item" href="/blog/System/">System</a></div>
+            </div><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                AI
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Llm/">Llm</a></div>
+            </div><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                Android
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Architecture/">Architecture</a></div>
+            </div><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                Tools
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Python/">Python</a></div>
+            </div><a class="page-link" href="/blog/about">About</a><a class="page-link" href="/llm-lab/">LLM Lab</a>
+        <a class="page-link" href="/games/">Games</a>
+      </div>
+    </nav>
+  </div>
+</header>
+<main class="page-content" aria-label="Content">
+      <div class="wrapper">
+        <article class="post h-entry" itemscope itemtype="http://schema.org/BlogPosting">
+
+  <header class="post-header">
+    <h1 class="post-title p-name" itemprop="name headline">AWS EC2에 초간단 VPN 구축하기 (Oracle Cloud 추가)</h1>
+    <p class="post-meta">
+      <time class="dt-published" datetime="2025-03-25T16:57:37+00:00" itemprop="datePublished">Mar 25, 2025
+      </time></p><div class="post-categories"><a href="/blog/Security/" class="post-category-badge">Security</a><span class="category-separator">›</span><a href="/blog/Network/" class="post-category-badge">Network</a></div></header><img src="/blog/assets/images/posts/thumbnails/2025-03-26-vpn.png" alt="AWS EC2에 초간단 VPN 구축하기 (Oracle Cloud 추가)" class="post-thumbnail" itemprop="image"><div class="post-content e-content" itemprop="articleBody">
+    <h1 id="배경">배경</h1>
+<p>해외에 있다보면, 국내에서만 접근 가능한 사이트들이 있는데,
+VPN서비스들을 이용하자니, 개인 정보가 유출될 염려도 있어서,
+가장 간단한 방법으로 VPN 구현</p>
+
+<p>WireGuard 가 보안, 속도, 설치 난이도가 다른 VPN이나 proxy보다 쉬워서, 이걸로 진행</p>
+
+<h2 id="wireguard를-선택한-이유">WireGuard를 선택한 이유</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>비교 항목</th>
+      <th>WireGuard</th>
+      <th>OpenVPN</th>
+      <th>IPSec</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>코드 라인 수</td>
+      <td>~4,000줄</td>
+      <td>~100,000줄</td>
+      <td>복잡</td>
+    </tr>
+    <tr>
+      <td>속도</td>
+      <td>매우 빠름</td>
+      <td>보통</td>
+      <td>보통</td>
+    </tr>
+    <tr>
+      <td>설정 난이도</td>
+      <td>쉬움</td>
+      <td>보통</td>
+      <td>어려움</td>
+    </tr>
+    <tr>
+      <td>암호화</td>
+      <td>최신 (ChaCha20)</td>
+      <td>선택 가능</td>
+      <td>선택 가능</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>WireGuard는 코드가 간결하여 보안 감사가 쉽고, 커널 레벨에서 동작하여 속도가 빠릅니다. 특히 모바일 환경에서 네트워크 전환(WiFi ↔ LTE) 시에도 연결이 끊기지 않는 점이 큰 장점입니다.</p>
+
+<h2 id="사전-준비">사전 준비</h2>
+
+<ul>
+  <li>AWS EC2 인스턴스 (한국 리전: ap-northeast-2)</li>
+  <li>EC2 인스턴스에 SSH 접속 가능한 상태</li>
+  <li>인스턴스의 보안 그룹에서 UDP 포트를 열 수 있는 권한</li>
+</ul>
+
+<p>EC2 인스턴스는 t2.micro (프리 티어)로도 충분합니다. VPN 트래픽은 CPU를 거의 사용하지 않습니다.</p>
+
+<h1 id="wireguard-설치-스크립트">WireGuard 설치 스크립트</h1>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>curl <span class="nt">-O</span> https://raw.githubusercontent.com/angristan/wireguard-install/master/wireguard-install.sh
+
+<span class="nb">sudo </span>bash ./wireguard-install.sh
+
+</code></pre></div></div>
+
+<p>위에 실행 했을 때, amazon linux2에서 안되면,
+<code class="language-plaintext highlighter-rouge">wireguard-install.sh</code> 에서
+<code class="language-plaintext highlighter-rouge">OS="${ID}"</code>를 <code class="language-plaintext highlighter-rouge">OS="centos"</code>로 변경
+Amazon linux2가 <code class="language-plaintext highlighter-rouge">ID_LIKE="centos rhel fedora"</code> 로 centos 명령어도 작동하는 것으로 보임</p>
+
+<h3 id="설치-중-입력-항목">설치 중 입력 항목</h3>
+
+<p>IPv4 or IPv6 public address: 입력할 때, 서버의 public ip를 입력할 것. 기본값으로 내부 ip가 설정됨</p>
+
+<p>Server WireGuard port [1-65535]: 에서 입력한 포트를 security guard inbound에 UDP로 설정해줘야 함</p>
+
+<p>Client name 은 형식 맞춰서 아무거나 입력해주면 됨</p>
+
+<h3 id="aws-보안-그룹-설정">AWS 보안 그룹 설정</h3>
+
+<p>설치 스크립트에서 입력한 포트를 EC2 보안 그룹의 인바운드 규칙에 추가해야 합니다:</p>
+
+<ul>
+  <li><strong>유형</strong>: 사용자 지정 UDP</li>
+  <li><strong>포트 범위</strong>: 설치 시 입력한 포트 번호</li>
+  <li><strong>소스</strong>: 0.0.0.0/0 (모든 IP에서 접속 허용)</li>
+</ul>
+
+<p>이 설정을 빠뜨리면 클라이언트에서 VPN 서버에 연결할 수 없습니다.</p>
+
+<h2 id="클라이언트-추가">클라이언트 추가</h2>
+
+<p>이미 설치된 서버에 클라이언트를 추가하려면 스크립트를 다시 실행합니다:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">sudo </span>bash ./wireguard-install.sh
+</code></pre></div></div>
+
+<p>메뉴에서 “Add a new client”를 선택하면 새로운 클라이언트 설정 파일이 생성됩니다. 디바이스마다 별도의 클라이언트를 만들어 사용하는 것이 보안상 좋습니다.</p>
+
+<h1 id="클라이언트용-설정-파일-예시-android용">클라이언트용 설정 파일 예시 (Android용)</h1>
+
+<p>Android 디바이스에 WireGuard를 설치하고, <code class="language-plaintext highlighter-rouge">파일 또는 압축파일로 불러오기</code>로 추가해서, .conf파일을 추가한다.</p>
+
+<p>.conf파일은 서버 환경 구축이 끝나면, 로그에
+<code class="language-plaintext highlighter-rouge">Your client config file is in xxx.conf</code> 라고 찍히는데, 해당 파일을 다운 받아서, 추가해주면 됨.</p>
+
+<p>대략 아래와 같은 형태</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>[Interface]
+PrivateKey = (클라이언트의 개인키, client_private.key에서 복사)
+Address = 10.0.0.2/32
+DNS = 1.1.1.1
+
+[Peer]
+PublicKey = (서버의 공개키, server_public.key에서 복사)
+Endpoint = (서버공인IP):(서버 설정시 port값)
+AllowedIPs = 0.0.0.0/0
+PersistentKeepalive = 25
+</code></pre></div></div>
+
+<h3 id="설정-항목-설명">설정 항목 설명</h3>
+
+<ul>
+  <li><strong>PrivateKey</strong>: 클라이언트의 비밀키. 절대 외부에 공유하면 안 됩니다.</li>
+  <li><strong>Address</strong>: VPN 네트워크 내에서 이 클라이언트에 할당된 IP 주소</li>
+  <li><strong>DNS</strong>: VPN을 통해 사용할 DNS 서버 (1.1.1.1은 Cloudflare DNS)</li>
+  <li><strong>AllowedIPs</strong>: <code class="language-plaintext highlighter-rouge">0.0.0.0/0</code>은 모든 트래픽을 VPN으로 라우팅한다는 의미입니다. 특정 IP만 VPN으로 보내려면 해당 IP 대역을 지정합니다.</li>
+  <li><strong>PersistentKeepalive</strong>: NAT 뒤에 있는 클라이언트가 연결을 유지하기 위해 주기적으로 패킷을 보내는 간격(초)</li>
+</ul>
+
+<h2 id="다른-플랫폼에서-사용하기">다른 플랫폼에서 사용하기</h2>
+
+<p>WireGuard 클라이언트는 거의 모든 플랫폼에서 사용할 수 있습니다:</p>
+
+<ul>
+  <li><strong>Android</strong>: Google Play에서 WireGuard 앱 설치</li>
+  <li><strong>iOS</strong>: App Store에서 WireGuard 앱 설치</li>
+  <li><strong>macOS</strong>: App Store 또는 <code class="language-plaintext highlighter-rouge">brew install wireguard-tools</code></li>
+  <li><strong>Windows</strong>: 공식 사이트에서 다운로드</li>
+</ul>
+
+<p>모든 플랫폼에서 동일한 .conf 파일을 사용하거나 QR 코드로 설정을 가져올 수 있습니다.</p>
+
+<h2 id="트러블슈팅">트러블슈팅</h2>
+
+<h3 id="vpn-연결은-되지만-인터넷이-안될-때">VPN 연결은 되지만 인터넷이 안될 때</h3>
+
+<p>서버에서 IP 포워딩이 활성화되어 있는지 확인합니다:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">sudo </span>sysctl net.ipv4.ip_forward
+<span class="c"># 결과가 0이면 활성화 필요</span>
+<span class="nb">sudo </span>sysctl <span class="nt">-w</span> net.ipv4.ip_forward<span class="o">=</span>1
+</code></pre></div></div>
+
+<h3 id="속도가-느릴-때">속도가 느릴 때</h3>
+
+<p>EC2 인스턴스의 네트워크 대역폭이 인스턴스 유형에 따라 제한됩니다. t2.micro는 기본 대역폭이 낮으므로, 더 높은 속도가 필요하면 인스턴스 유형을 업그레이드하세요.</p>
+
+<h3 id="연결-상태-확인">연결 상태 확인</h3>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">sudo </span>wg show
+</code></pre></div></div>
+
+<p>이 명령어로 연결된 클라이언트, 마지막 핸드셰이크 시간, 전송된 데이터량 등을 확인할 수 있습니다.</p>
+
+<hr />
+
+<h1 id="oracle-cloud-oci-free-tier에서-추가-설정">Oracle Cloud (OCI) Free Tier에서 추가 설정</h1>
+
+<p>OCI Free Tier 인스턴스에서도 동일한 angristan 스크립트로 설치 가능하지만, EC2와 달리 <strong>두 가지 OCI 특화 이슈</strong>가 있어 추가 작업이 필요합니다. (Oracle Linux 9.7 기준)</p>
+
+<h2 id="1-oracle-linux-9--os-감지-패치">1. Oracle Linux 9 — OS 감지 패치</h2>
+
+<p>angristan 스크립트는 <code class="language-plaintext highlighter-rouge">OS=oracle</code> 분기에서 EL8 전용 패키지(<code class="language-plaintext highlighter-rouge">oraclelinux-developer-release-el8</code>)를 설치하려고 하므로, <strong>Oracle Linux 9에서는 패키지 설치 실패</strong>로 중단됩니다.</p>
+
+<p>EL9에서는 <code class="language-plaintext highlighter-rouge">wireguard-tools</code>가 main repo에 포함되어 있으므로, OS 감지를 centos로 강제하면 깔끔하게 설치됩니다.</p>
+
+<p><code class="language-plaintext highlighter-rouge">wireguard-install.sh</code>에서 해당 라인을 변경:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">elif</span> <span class="o">[[</span> <span class="nt">-e</span> /etc/oracle-release <span class="o">]]</span><span class="p">;</span> <span class="k">then
+    </span><span class="nb">source</span> /etc/os-release
+    <span class="nv">OS</span><span class="o">=</span>oracle    <span class="c"># ← 이 부분을 OS=centos 로 변경</span>
+</code></pre></div></div>
+
+<p>또는 한 줄로:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">sed</span> <span class="nt">-i</span> <span class="s1">'s/^\t\tOS=oracle$/\t\tOS=centos/'</span> wireguard-install.sh
+</code></pre></div></div>
+
+<h2 id="2-iptables-forward-policy-drop-우회-핵심">2. iptables FORWARD policy DROP 우회 (핵심)</h2>
+
+<p>OCI 환경에서 가장 흔히 막히는 부분입니다.</p>
+
+<h3 id="증상">증상</h3>
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">sudo wg show</code>에서 핸드셰이크는 성공 (<code class="language-plaintext highlighter-rouge">latest handshake: N seconds ago</code>)</li>
+  <li>서버의 <code class="language-plaintext highlighter-rouge">received</code> 카운터는 증가하지만 <code class="language-plaintext highlighter-rouge">sent</code>는 거의 0 (예: <code class="language-plaintext highlighter-rouge">83 KiB received, 252 B sent</code>)</li>
+  <li>클라이언트에서 인터넷 접근 불가</li>
+  <li><code class="language-plaintext highlighter-rouge">ping &lt;서버 VPN IP&gt;</code> (예: 10.66.66.1)는 정상 (서버 자체 통신은 OK)</li>
+  <li><code class="language-plaintext highlighter-rouge">curl ifconfig.me</code>가 VPN을 거치지 않은 원래 ISP IP를 반환</li>
+</ul>
+
+<h3 id="원인">원인</h3>
+
+<p>OCI 인스턴스의 <strong>iptables FORWARD chain은 policy=DROP</strong> 이고 (또는 Ubuntu 기반 인스턴스는 prebuilt <code class="language-plaintext highlighter-rouge">REJECT all -- anywhere anywhere reject-with icmp-host-prohibited</code> 규칙), Oracle Linux의 경우 docker가 깔아둔 FORWARD chain 끝의 DROP에 VPN forward 패킷이 걸려 사라집니다.</p>
+
+<p>angristan이 EL 계열에서 생성한 <code class="language-plaintext highlighter-rouge">wg0.conf</code>의 PostUp은 <code class="language-plaintext highlighter-rouge">firewall-cmd</code> (nftables backend) 만 사용해서, iptables-legacy 차원의 DROP을 우회하지 못합니다.</p>
+
+<pre><code class="language-mermaid">flowchart TB
+    A["Client → wg0 → forward&lt;br/&gt;(dst=8.8.8.8)"] --&gt; B["iptables filter hook&lt;br/&gt;priority 0 (먼저 실행)"]
+    B --&gt; C["FORWARD chain&lt;br/&gt;DOCKER-USER → RETURN&lt;br/&gt;DOCKER-FORWARD → RETURN"]
+    C --&gt; D{"policy = DROP&lt;br/&gt;또는 REJECT rule"}
+    D --&gt;|"❌"| E["패킷 drop&lt;br/&gt;응답 없음"]
+    D -.-&gt;|"도달 못 함"| F["nftables/firewalld hook&lt;br/&gt;priority +10 (accept)"]
+</code></pre>
+
+<p><code class="language-plaintext highlighter-rouge">iptables -L FORWARD -n -v</code> 로 확인하면 policy DROP 카운터에 드롭된 패킷이 누적되어 있습니다:</p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>Chain FORWARD (policy DROP 740 packets, 56306 bytes)   ← 누적된 drop 패킷
+</code></pre></div></div>
+
+<h3 id="해결">해결</h3>
+
+<p><code class="language-plaintext highlighter-rouge">/etc/wireguard/wg0.conf</code>의 PostUp/PostDown 맨 앞에 <strong>iptables -I FORWARD</strong> (insert) 명령을 추가합니다. <code class="language-plaintext highlighter-rouge">-A</code> (append)가 아닌 <strong><code class="language-plaintext highlighter-rouge">-I</code> (insert)</strong> 가 핵심 — FORWARD chain 맨 위에 ACCEPT 규칙이 들어가 docker/prebuilt rule보다 먼저 매칭됩니다.</p>
+
+<div class="language-ini highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="py">PostUp</span> <span class="p">=</span> <span class="s">iptables -I FORWARD -i wg0 -j ACCEPT; iptables -I FORWARD -o wg0 -j ACCEPT; firewall-cmd --zone=public --add-interface=wg0 &amp;&amp; firewall-cmd --add-port 51820/udp &amp;&amp; firewall-cmd --add-rich-rule='rule family=ipv4 source address=10.66.66.0/24 masquerade' &amp;&amp; firewall-cmd --add-rich-rule='rule family=ipv6 source address=fd42:42:42::0/24 masquerade'</span>
+<span class="py">PostDown</span> <span class="p">=</span> <span class="s">iptables -D FORWARD -i wg0 -j ACCEPT; iptables -D FORWARD -o wg0 -j ACCEPT; firewall-cmd --zone=public --add-interface=wg0 &amp;&amp; firewall-cmd --remove-port 51820/udp &amp;&amp; firewall-cmd --remove-rich-rule='rule family=ipv4 source address=10.66.66.0/24 masquerade' &amp;&amp; firewall-cmd --remove-rich-rule='rule family=ipv6 source address=fd42:42:42::0/24 masquerade'</span>
+</code></pre></div></div>
+
+<p>적용:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">sudo </span>wg-quick down wg0 <span class="o">&amp;&amp;</span> <span class="nb">sudo </span>wg-quick up wg0
+</code></pre></div></div>
+
+<p>확인 — <code class="language-plaintext highlighter-rouge">iptables -L FORWARD --line-numbers</code>에서 ACCEPT가 <strong>맨 위 (#1, #2)</strong> 에 있어야 합니다:</p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>Chain FORWARD (policy DROP)
+num   target  prot  in   out  source     destination
+1     ACCEPT  all   *    wg0  0.0.0.0/0  0.0.0.0/0    ← 새로 insert됨
+2     ACCEPT  all   wg0  *    0.0.0.0/0  0.0.0.0/0    ← 새로 insert됨
+3     DOCKER-USER ...
+4     DOCKER-FORWARD ...
+</code></pre></div></div>
+
+<h3 id="️-firewall-cmd---reload-후-재발-주의">⚠️ <code class="language-plaintext highlighter-rouge">firewall-cmd --reload</code> 후 재발 주의</h3>
+
+<p>위 PostUp 의 <code class="language-plaintext highlighter-rouge">iptables -I FORWARD ... ACCEPT</code> 두 줄은 <strong><code class="language-plaintext highlighter-rouge">firewall-cmd --reload</code> 시점에 함께 사라집니다</strong>. 그 결과 핸드셰이크는 계속 성공하지만 트래픽만 막혀서, “VPN 연결됐는데 인터넷 안 됨” 증상이 갑자기 재현됩니다.</p>
+
+<p>원인은 OL9/RHEL9 의 <code class="language-plaintext highlighter-rouge">iptables</code> 명령이 실제로는 <code class="language-plaintext highlighter-rouge">iptables-nft</code> (alternative alias) 라서, 내부적으로 nftables 의 <code class="language-plaintext highlighter-rouge">table ip filter</code> 를 조작하는데, <code class="language-plaintext highlighter-rouge">firewall-cmd --reload</code> 가 이 compat 테이블의 사용자 INSERT 룰을 함께 비워버리는 동작 때문입니다.</p>
+
+<p><strong>규칙</strong>: <code class="language-plaintext highlighter-rouge">firewall-cmd --reload</code> / <code class="language-plaintext highlighter-rouge">--add-port</code> / <code class="language-plaintext highlighter-rouge">--add-rich-rule</code> 등 firewalld 영구 설정을 만지면, <strong>반드시 wg-quick 도 재시작</strong>:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">sudo </span>firewall-cmd <span class="nt">--permanent</span> <span class="nt">--add-port</span><span class="o">=</span>51820/udp
+<span class="nb">sudo </span>firewall-cmd <span class="nt">--reload</span>
+<span class="nb">sudo </span>wg-quick down wg0 <span class="o">&amp;&amp;</span> <span class="nb">sudo </span>wg-quick up wg0   <span class="c"># ← 이걸 빠뜨리면 ACCEPT 룰 휘발</span>
+</code></pre></div></div>
+
+<p>또는 빠르게 무중단 복구만 필요하면:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">sudo </span>iptables <span class="nt">-I</span> FORWARD <span class="nt">-i</span> wg0 <span class="nt">-j</span> ACCEPT
+<span class="nb">sudo </span>iptables <span class="nt">-I</span> FORWARD <span class="nt">-o</span> wg0 <span class="nt">-j</span> ACCEPT
+</code></pre></div></div>
+
+<p>진단 빠른 체크리스트:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>증상</th>
+      <th>확인 명령</th>
+      <th>정상값</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>핸드셰이크는 되나?</td>
+      <td><code class="language-plaintext highlighter-rouge">sudo wg show</code></td>
+      <td><code class="language-plaintext highlighter-rouge">latest handshake: N seconds ago</code></td>
+    </tr>
+    <tr>
+      <td>FORWARD 에 wg0 룰 있나?</td>
+      <td><code class="language-plaintext highlighter-rouge">sudo iptables -L FORWARD -n --line-numbers \| head</code></td>
+      <td>#1/#2 에 <code class="language-plaintext highlighter-rouge">ACCEPT ... wg0</code></td>
+    </tr>
+    <tr>
+      <td>패킷이 drop 되나?</td>
+      <td><code class="language-plaintext highlighter-rouge">sudo iptables -L FORWARD -n -v \| head -1</code></td>
+      <td><code class="language-plaintext highlighter-rouge">policy DROP N packets</code> 가 누적 중이면 ❌</td>
+    </tr>
+    <tr>
+      <td>wg0 트래픽 흐르나?</td>
+      <td><code class="language-plaintext highlighter-rouge">sudo tcpdump -nni wg0</code></td>
+      <td>클라 사용 중일 때 패킷 흐름</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="3-oci-vcn-security-list-ingress">3. OCI VCN Security List Ingress</h2>
+
+<p>EC2의 보안 그룹과 동일하게, OCI VCN의 <strong>Security List</strong>에 ingress 규칙을 추가합니다 (Console → Networking → VCN → Security List → Add Ingress Rules):</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>필드</th>
+      <th>값</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Source CIDR</td>
+      <td>0.0.0.0/0</td>
+    </tr>
+    <tr>
+      <td>IP Protocol</td>
+      <td>UDP</td>
+    </tr>
+    <tr>
+      <td>Destination Port Range</td>
+      <td>51820 (또는 설치 시 입력한 포트)</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>VCN egress는 기본 0.0.0.0/0 stateful로 모두 허용되므로 추가 작업 불필요.</p>
+
+<h2 id="검증">검증</h2>
+
+<p>클라이언트에서 VPN 활성화 후:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>curl <span class="nt">-4</span> ifconfig.me
+<span class="c"># → 서버 public IP가 출력되면 full tunnel 정상</span>
+</code></pre></div></div>
+
+<p>서버에서 <code class="language-plaintext highlighter-rouge">wg show</code> 의 <code class="language-plaintext highlighter-rouge">received</code>/<code class="language-plaintext highlighter-rouge">sent</code> 가 <strong>양쪽 모두 증가</strong>하면 forward가 정상 작동합니다.</p>
+
+<h2 id="클라이언트-추가-스마트폰-등">클라이언트 추가 (스마트폰 등)</h2>
+
+<p>여러 기기를 같이 사용하려면 <strong>기기마다 별도 peer</strong>를 등록해야 합니다. 같은 conf 파일을 여러 기기에 그대로 복사하면 같은 키/IP를 공유하게 되어 handshake가 서로 덮어쓰고 한 기기만 연결됩니다.</p>
+
+<h3 id="1-스크립트로-새-클라이언트-추가">1) 스크립트로 새 클라이언트 추가</h3>
+
+<p>설치 시 사용한 <code class="language-plaintext highlighter-rouge">wireguard-install.sh</code> 를 다시 실행하면 메뉴가 뜹니다.</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">sudo</span> ./wireguard-install.sh
+<span class="c"># 1) Add a new user</span>
+<span class="c"># 2) List all users</span>
+<span class="c"># 3) Revoke existing user</span>
+<span class="c"># ...</span>
+</code></pre></div></div>
+
+<p><code class="language-plaintext highlighter-rouge">1</code> 선택 → 클라이언트 이름 입력 (예: <code class="language-plaintext highlighter-rouge">android</code>) → IPv4/IPv6 마지막 옥텟은 <strong>기본값(다음 빈 번호)을 그대로 엔터</strong>.</p>
+
+<blockquote>
+  <p><strong>주의:</strong> 이 단계는 <strong>반드시 인터랙티브로</strong> 실행해야 합니다. 스크립트가 <code class="language-plaintext highlighter-rouge">read -rp ... -e -i "default"</code> 로 기본값을 미리 채우는데, 이 readline 기능은 <strong>파이프 입력(<code class="language-plaintext highlighter-rouge">printf ... | sudo ./script</code>)에서 작동하지 않습니다</strong>. 파이프로 자동화하면 <code class="language-plaintext highlighter-rouge">DOT_IP</code> 가 빈 문자열이 되어 <code class="language-plaintext highlighter-rouge">AllowedIPs = 10.66.66./32</code> 같은 깨진 주소가 생성됩니다.</p>
+</blockquote>
+
+<p>완료되면 클라이언트 conf 파일이 <code class="language-plaintext highlighter-rouge">/home/&lt;user&gt;/wg0-client-&lt;name&gt;.conf</code> 에 생성되고, <code class="language-plaintext highlighter-rouge">qrencode</code> 가 설치돼 있으면 터미널에 QR 코드도 자동 출력됩니다.</p>
+
+<h3 id="2-qr-코드로-스마트폰에-임포트">2) QR 코드로 스마트폰에 임포트</h3>
+
+<p>대부분의 Oracle Linux 9 환경에서는 <code class="language-plaintext highlighter-rouge">qrencode</code> 가 기본 EPEL에 있습니다.</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">sudo </span>dnf <span class="nt">--enablerepo</span><span class="o">=</span>ol9_developer_EPEL <span class="nb">install</span> <span class="nt">-y</span> qrencode
+
+<span class="c"># 터미널에 직접 QR 표시</span>
+qrencode <span class="nt">-t</span> ansiutf8 <span class="nt">-l</span> L &lt; /home/opc/wg0-client-android.conf
+
+<span class="c"># PNG 파일로 저장 (다른 화면에 띄워서 스캔할 때)</span>
+qrencode <span class="nt">-t</span> png <span class="nt">-l</span> L <span class="nt">-s</span> 10 <span class="nt">-o</span> ~/wg-android-qr.png &lt; /home/opc/wg0-client-android.conf
+</code></pre></div></div>
+
+<p>스마트폰에서:</p>
+
+<ol>
+  <li>WireGuard 앱 설치 (<a href="https://play.google.com/store/apps/details?id=com.wireguard.android">Android</a> / <a href="https://apps.apple.com/app/wireguard/id1441195209">iOS</a>)</li>
+  <li><strong>+</strong> 버튼 → <strong>“Scan from QR code”</strong> 선택</li>
+  <li>터미널의 QR 또는 PNG 이미지를 스캔</li>
+  <li>터널 이름 저장 → 토글 ON</li>
+</ol>
+
+<h3 id="3-다중-클라이언트-구성">3) 다중 클라이언트 구성</h3>
+
+<pre><code class="language-mermaid">flowchart LR
+    Srv["서버 wg0&lt;br/&gt;10.66.66.1"]
+    Mac["Mac&lt;br/&gt;10.66.66.2"]
+    Andr["Android&lt;br/&gt;10.66.66.3"]
+    iOS["iPhone&lt;br/&gt;10.66.66.4"]
+    Mac --&gt; Srv
+    Andr --&gt; Srv
+    iOS --&gt; Srv
+    Srv --&gt;|"MASQUERADE"| Net["Internet"]
+</code></pre>
+
+<p><code class="language-plaintext highlighter-rouge">sudo wg show wg0 allowed-ips</code> 로 등록된 peer 목록과 할당 IP를 확인할 수 있습니다.</p>
+
+<h2 id="참고">참고</h2>
+
+<ul>
+  <li><a href="https://github.com/angristan/wireguard-install/discussions/241">angristan/wireguard-install Discussion #241 - Cannot make it work in Oracle Cloud VM</a></li>
+</ul>
+
+<p>끝~!</p>
+
+  </div>
+
+
+
+
+
+
+<div class="related-posts">
+  <h2>Related Posts</h2>
+  <ul class="related-posts-list">
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/security/system/2026/01/25/linux-security-model.html">
+                <span class="related-post-title">Linux 서버 보안 모델 완벽 가이드 - 시크릿 관리와 프로세스 격리</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">security</span>
+                  <span class="related-post-date">2026-01-25</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/security/mobile/2026/01/25/adb-wireless-debugging-security.html">
+                <span class="related-post-title">Android ADB 무선 디버깅 완전 정리 - 보안 모델과 현실적인 대응 전략</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">security</span>
+                  <span class="related-post-date">2026-01-25</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/security/system/2026/01/24/macos-security-model.html">
+                <span class="related-post-title">macOS 보안 모델 완벽 가이드 - SSH, Keychain, TCC 중심</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">security</span>
+                  <span class="related-post-date">2026-01-24</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/security/system/2024/11/30/otp.html">
+                <span class="related-post-title">macOS에서 OATH Toolkit과 Keychain으로 OTP 로그인 설정하기</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">security</span>
+                  <span class="related-post-date">2024-11-30</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+
+    
+  </ul>
+</div>
+
+<style>
+.related-posts {
+  margin-top: 50px;
+  padding-top: 30px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.related-posts h2 {
+  margin-bottom: 20px;
+  font-size: 1.4em;
+  color: #333;
+}
+
+.related-posts-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 15px;
+}
+
+.related-post-item {
+  background: #f8f9fa;
+  border-radius: 8px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.related-post-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.related-post-item a {
+  display: block;
+  padding: 15px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.related-post-title {
+  display: block;
+  font-weight: 600;
+  color: #0366d6;
+  margin-bottom: 8px;
+  font-size: 0.95em;
+  line-height: 1.4;
+}
+
+.related-post-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8em;
+  color: #666;
+}
+
+.related-post-category {
+  background: #e0e0e0;
+  padding: 2px 8px;
+  border-radius: 4px;
+  text-transform: capitalize;
+}
+
+@media (max-width: 600px) {
+  .related-posts-list {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+<section class="post-comments">
+  <h2>Comments</h2>
+  <script src="https://giscus.app/client.js"
+          data-repo="dss99911/dss99911.github.io"
+          data-repo-id="R_kgDOK1J8gQ"
+          data-category="Announcements"
+          data-category-id="DIC_kwDOK1J8gc4C0Sct"
+          data-mapping="pathname"
+          data-strict="0"
+          data-reactions-enabled="1"
+          data-emit-metadata="0"
+          data-input-position="top"
+          data-theme="preferred_color_scheme"
+          data-lang="ko"
+          data-loading="lazy"
+          crossorigin="anonymous"
+          async>
+  </script>
+</section>
+
+<style>
+.post-comments {
+  margin-top: 60px;
+  padding-top: 30px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.post-comments h2 {
+  margin-bottom: 20px;
+  font-size: 1.5em;
+}
+</style>
+<a class="u-url" href="/blog/security/network/2025/03/25/vpn.html" hidden></a>
+</article>
+
+      </div>
+    </main><footer class="site-footer h-card">
+  <data class="u-url" href="/blog/"></data>
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Hyun&#39;s Tech Blog</h2>
+
+    <div class="footer-col-wrapper">
+      <div class="footer-col footer-col-1">
+        <ul class="contact-list">
+          <li class="p-name">Hyun&#39;s Tech Blog</li><li><a class="u-email" href="mailto:dss99911@gmail.com">dss99911@gmail.com</a></li></ul>
+      </div>
+
+      <div class="footer-col footer-col-2"><ul class="social-media-list"><li><a href="https://github.com/dss99911"><svg class="svg-icon"><use xlink:href="/blog/assets/minima-social-icons.svg#github"></use></svg> <span class="username">dss99911</span></a></li></ul>
+</div>
+
+      <div class="footer-col footer-col-3">
+        <p>보안과 AI 활용 팁을 공유하는 Hyun의 기술 블로그. macOS·Linux 보안 모델, 네트워크·인증, 모바일 보안, AI 에이전트 자동화.</p>
+        <p><a href="/blog/privacy-policy/">Privacy Policy</a> · <a href="/blog/contact/">Contact</a></p>
+      </div>
+    </div>
+
+  </div>
+
+</footer>
+</body>
+
+</html>

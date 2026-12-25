@@ -1,0 +1,1873 @@
+<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" xml:lang="ko"><generator uri="https://jekyllrb.com/" version="4.3.2">Jekyll</generator><link href="https://jeonghyeon.kim/blog/feed.xml" rel="self" type="application/atom+xml" /><link href="https://jeonghyeon.kim/blog/" rel="alternate" type="text/html" hreflang="ko" /><updated>2026-12-25T08:10:52+00:00</updated><id>https://jeonghyeon.kim/blog/feed.xml</id><title type="html">Hyun’s Tech Blog</title><subtitle>보안과 AI 활용 팁을 공유하는 Hyun의 기술 블로그. macOS·Linux 보안 모델, 네트워크·인증, 모바일 보안, AI 에이전트 자동화.</subtitle><entry><title type="html">브라우저에서 LLM을 직접 학습시켜 보는 학습실: 토크나이저부터 이미지 생성까지 20개 장</title><link href="https://jeonghyeon.kim/blog/ai/llm/2026/12/25/llm-visual-lab.html" rel="alternate" type="text/html" title="브라우저에서 LLM을 직접 학습시켜 보는 학습실: 토크나이저부터 이미지 생성까지 20개 장" /><published>2026-12-25T03:00:00+00:00</published><updated>2026-12-25T03:00:00+00:00</updated><id>https://jeonghyeon.kim/blog/ai/llm/2026/12/25/llm-visual-lab</id><content type="html" xml:base="https://jeonghyeon.kim/blog/ai/llm/2026/12/25/llm-visual-lab.html"><![CDATA[<p><a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html">맥북에서 LLM 직접 학습하기</a> 연재를 <strong>눌러 보고 돌려 보는 페이지</strong>로 다시 만들었습니다. 설치할 것은 없습니다. 학습 버튼을 누르면 보고 있는 브라우저의 GPU가 작은 GPT를 처음부터 학습시킵니다.</p>
+
+<p><strong><a href="https://jeonghyeon.kim/llm-lab/">LLM 학습실 열기</a></strong></p>
+
+<p>학습 버튼에는 WebGPU가 되는 최신 Chrome, Edge, Safari가 필요합니다. 나머지 화면은 다른 브라우저에서도 볼 수 있습니다. 학습한 모델을 실행하는 장은 가중치를 약 12MB씩 내려받으므로 와이파이를 권합니다.</p>
+
+<p><img src="https://jeonghyeon.kim/blog/assets/images/posts/llm-lab/home-panel.png" alt="학습 단계마다 모델이 쓴 글이 바뀌는 화면" /></p>
+
+<h2 id="무엇을-볼-수-있나">무엇을 볼 수 있나</h2>
+
+<pre><code class="language-mermaid">flowchart LR
+    A["모델 만들기&lt;br/&gt;토크나이저 - 모델 속 - 사전학습"] --&gt; B["말을 듣게 만들기&lt;br/&gt;SFT - GRPO - DPO - RLHF"]
+    B --&gt; C["작고 빠르게&lt;br/&gt;LoRA - 증류 - 양자화 - 성능"]
+    C --&gt; D["최신 LLM으로&lt;br/&gt;MoE - 규모 - 추론 모델"]
+    D --&gt; E["여러 감각을 함께&lt;br/&gt;이미지 - 소리 - 영상 - 이미지 생성"]
+</code></pre>
+
+<p>앞쪽 장은 연재에서 실제로 학습한 1,143만 파라미터 모델을 브라우저에서 그대로 실행합니다. 문장을 바꾸면 층마다 다음 단어 후보가 어떻게 달라지는지 바로 다시 계산합니다.</p>
+
+<p><img src="https://jeonghyeon.kim/blog/assets/images/posts/llm-lab/inside.png" alt="문장이 여섯 층을 지나며 다음 단어로 바뀌는 화면" /></p>
+
+<p>뒤쪽 장은 연재에 없던 내용입니다. 2025~2026년 논문, 기술 보고서, 모델 카드를 읽고 정리했고, 숫자를 쓴 패널에는 출처를 달았습니다.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>장</th>
+      <th>직접 해 보는 것</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>현대 LLM의 구조</td>
+      <td>RoPE 회전, KV cache 크기 계산, 전문가 혼합(MoE) 학습</td>
+    </tr>
+    <tr>
+      <td>규모·데이터·대규모 학습</td>
+      <td>계산량에 맞는 모델 크기, 중복 글 찾기, GPU 여러 대에 나눠 담기</td>
+    </tr>
+    <tr>
+      <td>추론 모델</td>
+      <td>같은 문제를 16번 풀게 하면 얼마나 더 맞히는지 재기</td>
+    </tr>
+    <tr>
+      <td>이미지를 토큰으로</td>
+      <td>그림을 조각으로 자르기, 그림과 문장을 짝짓는 작은 CLIP 학습</td>
+    </tr>
+    <tr>
+      <td>소리를 토큰으로</td>
+      <td>소리를 번호로 압축하고 다시 들어 보기</td>
+    </tr>
+    <tr>
+      <td>영상</td>
+      <td>영상을 시간까지 잘라 토큰으로 만들기, 토큰 수 계산기</td>
+    </tr>
+    <tr>
+      <td>이미지 생성</td>
+      <td>노이즈에서 숫자 그림을 만드는 모델 학습과 채점</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><img src="https://jeonghyeon.kim/blog/assets/images/posts/llm-lab/vision.png" alt="그림을 조각으로 잘라 토큰으로 만드는 화면" /></p>
+
+<h2 id="만들면서-직접-재-본-것-세-가지">만들면서 직접 재 본 것 세 가지</h2>
+
+<p><strong>여러 번 풀게 하면 약한 모델도 정답을 한 번은 냅니다.</strong> 덧셈 200문제를 문제마다 16번씩 풀게 했습니다.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>모델</th>
+      <th>가장 확률 높은 답 하나</th>
+      <th>16번 중 한 번이라도 정답</th>
+      <th>16번의 다수결</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>SFT</td>
+      <td>34.5%</td>
+      <td>84.5%</td>
+      <td>29.0%</td>
+    </tr>
+    <tr>
+      <td>강화학습</td>
+      <td>49.0%</td>
+      <td>86.5%</td>
+      <td>49.0%</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>강화학습은 한 번에 맞히는 비율을 크게 올렸지만, 16번 안에 정답이 나오는 비율은 거의 그대로였습니다. 새 능력을 준 것이 아니라 이미 가끔 하던 정답을 더 자주 고르게 한 셈입니다.</p>
+
+<p><strong>이미지 생성의 가이던스는 공짜가 아닙니다.</strong> 숫자 그림을 만드는 모델을 학습시키고, 따로 학습한 분류기로 “요청한 숫자가 맞나”를 채점했습니다. 가이던스를 올리면 정확도는 오르지만, 같은 숫자끼리의 다양성은 줄었습니다. 가이던스 3에서 정확도는 88%, 다양성은 진짜 그림의 0.73배였습니다.</p>
+
+<p><img src="https://jeonghyeon.kim/blog/assets/images/posts/llm-lab/digits.png" alt="노이즈에서 만들어 낸 숫자 그림" /></p>
+
+<p><strong>전문가 혼합 모델은 그냥 두면 노는 전문가가 생깁니다.</strong> 전문가 6개짜리 작은 모델에서 균형 장치 없이는 3개가 거의 쓰이지 않았고, 균형 장치를 켜자 하나도 놀지 않았습니다. 다만 손실이 늘 좋아지지는 않았습니다.</p>
+
+<h2 id="알아-둘-점">알아 둘 점</h2>
+
+<ul>
+  <li>브라우저에서 처음부터 학습하는 GPT는 66만 파라미터입니다. 원리를 보기 위한 크기이고, 실제 모델의 성능을 흉내 내지는 않습니다.</li>
+  <li>학습 결과는 기기와 실행마다 조금씩 다릅니다. 숫자 그림은 보고 있는 기기의 글꼴로 만들기 때문에 기기마다 모양도 다릅니다.</li>
+  <li>위의 숫자는 M5 맥북의 Chromium 브라우저에서 잰 값입니다. 휴대폰에서는 시험하지 않았습니다.</li>
+  <li>내장된 소리는 Qwen3-TTS로 만든 AI 음성입니다. 이야기 데이터는 <a href="https://huggingface.co/datasets/roneneldan/TinyStories">TinyStories</a>(CDLA-Sharing-1.0)를 썼습니다.</li>
+</ul>
+
+<p>처음이라면 <a href="https://jeonghyeon.kim/llm-lab/">학습실</a>의 “모델의 일생”부터 순서대로 보기를 권합니다. 각 단계의 코드와 자세한 실험 기록은 <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html">연재 13편</a>에 있습니다.</p>]]></content><author><name></name></author><category term="ai" /><category term="llm" /><category term="llm" /><category term="webgpu" /><category term="visualization" /><category term="reinforcement-learning" /><category term="multimodal" /><category term="diffusion" /><summary type="html"><![CDATA[설치 없이 브라우저 GPU에서 작은 GPT를 학습시키며 배우는 LLM 학습실입니다. 토크나이저, 사전학습, SFT, GRPO, DPO, MoE, 추론 모델, 이미지·소리·영상, 이미지 생성 모델까지 20개 장으로 만들었습니다.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://jeonghyeon.kim/blog/assets/images/posts/llm-lab/home.png" /><media:content medium="image" url="https://jeonghyeon.kim/blog/assets/images/posts/llm-lab/home.png" xmlns:media="http://search.yahoo.com/mrss/" /></entry><entry><title type="html">맥북에서 LLM 직접 학습하기 11 — 공개 모델에 RL 과 증류: TRL GRPO, 360M → 135M</title><link href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-11-public-models.html" rel="alternate" type="text/html" title="맥북에서 LLM 직접 학습하기 11 — 공개 모델에 RL 과 증류: TRL GRPO, 360M → 135M" /><published>2026-12-08T03:21:00+00:00</published><updated>2026-12-08T03:21:00+00:00</updated><id>https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-11-public-models</id><content type="html" xml:base="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-11-public-models.html"><![CDATA[<blockquote>
+  <p>이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 11편입니다. 전체 구성은 <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html">개요</a>에 있습니다.</p>
+</blockquote>
+
+<blockquote>
+  <p>직접 만든 모델 대신 공개 모델 <strong>SmolLM2-135M-Instruct</strong> 에 같은 두 기법을 실제 라이브러리로 적용했습니다. 과제는 “What is 47+38? Reply with only the number.” 입니다. <strong>TRL 의 GRPOTrainer</strong>(5분)로 정답률이 27% → 84% 가 됐고, <strong>360M 선생의 정답만 골라 SFT 한 증류</strong>(7분)로는 27% → 95% 가 되어 선생(91%)을 넘었습니다. 그런데 두 방법 모두 “숫자만 답하라”는 형식은 끝내 0% 였습니다. RL 은 모델이 한 번도 하지 않은 행동을 가르치지 못했고, 증류는 학습 데이터의 4% 에만 있던 형식을 옮기지 못했습니다.</p>
+</blockquote>
+
+<h2 id="이-단계에서-하는-일">이 단계에서 하는 일</h2>
+
+<pre><code class="language-mermaid">flowchart LR
+    subgraph R["11 RL #40;TRL GRPOTrainer#41;"]
+        direction TB
+        R1["135M 이 문제마다 답 8개 생성"] --&gt; R2["보상 함수 2개&lt;br/&gt;정답 1.0 / 숫자만 0.5"]
+        R2 --&gt; R3["GRPO 업데이트&lt;br/&gt;150스텝"]
+    end
+    subgraph D["12 증류 #40;rejection sampling#41;"]
+        direction TB
+        D1["360M 선생이 문제마다 답 4개 생성"] --&gt; D2["정답인 답만 남김&lt;br/&gt;숫자만인 답 우선"]
+        D2 --&gt; D3["135M 학생을 그 답으로 SFT"]
+    end
+    R ~~~ D
+</code></pre>
+
+<ul>
+  <li>모델: <code class="language-plaintext highlighter-rouge">HuggingFaceTB/SmolLM2-135M-Instruct</code> (학생, RL 대상), <code class="language-plaintext highlighter-rouge">HuggingFaceTB/SmolLM2-360M-Instruct</code> (선생). 두 모델은 토크나이저가 같습니다(확인함).</li>
+  <li>시험: 학습에 안 쓴 두 자리 덧셈 300문제, greedy. <strong>정답률</strong>은 답의 마지막 숫자가 맞으면 정답이고, <strong>형식 준수</strong>는 답 전체가 숫자 하나일 때만 인정합니다.</li>
+</ul>
+
+<h2 id="출발점-덧셈은-가끔-하지만-지시는-안-따른다">출발점: 덧셈은 가끔 하지만 지시는 안 따른다</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>문제</th>
+      <th>학습 전 135M 의 답</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">What is 59+63? Reply with only the number.</code></td>
+      <td><code class="language-plaintext highlighter-rouge">59+63 is 186.</code></td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">What is 15+43? ...</code></td>
+      <td><code class="language-plaintext highlighter-rouge">15 + 43 = 68</code></td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">What is 75+72? ...</code></td>
+      <td><code class="language-plaintext highlighter-rouge">75+72 is 159.</code></td>
+    </tr>
+  </tbody>
+</table>
+
+<p>정답률 27.3%, 형식 준수 0%. 답을 숫자 하나로 쓰지 않고 문제를 되풀이합니다.</p>
+
+<h2 id="11-trl-grpotrainer">11. TRL GRPOTrainer</h2>
+
+<h3 id="핵심-코드">핵심 코드</h3>
+
+<p>직접 짠 <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-03-rl-grpo.html">3편의 GRPO</a> 와 같은 알고리즘을 라이브러리로 돌립니다. 핵심은 보상 함수 두 개를 넘기는 것뿐입니다.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">reward_correct</span><span class="p">(</span><span class="n">completions</span><span class="p">,</span> <span class="n">answer</span><span class="p">,</span> <span class="o">**</span><span class="n">kw</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">[</span><span class="mf">1.0</span> <span class="k">if</span> <span class="nf">last_number</span><span class="p">(</span><span class="n">c</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="sh">"</span><span class="s">content</span><span class="sh">"</span><span class="p">])</span> <span class="o">==</span> <span class="n">a</span> <span class="k">else</span> <span class="mf">0.0</span> <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="n">a</span> <span class="ow">in</span> <span class="nf">zip</span><span class="p">(</span><span class="n">completions</span><span class="p">,</span> <span class="n">answer</span><span class="p">)]</span>
+
+<span class="k">def</span> <span class="nf">reward_format</span><span class="p">(</span><span class="n">completions</span><span class="p">,</span> <span class="n">answer</span><span class="p">,</span> <span class="o">**</span><span class="n">kw</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">[</span><span class="mf">0.5</span> <span class="k">if</span> <span class="nf">is_bare</span><span class="p">(</span><span class="n">c</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="sh">"</span><span class="s">content</span><span class="sh">"</span><span class="p">],</span> <span class="n">a</span><span class="p">)</span> <span class="k">else</span> <span class="mf">0.0</span> <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="n">a</span> <span class="ow">in</span> <span class="nf">zip</span><span class="p">(</span><span class="n">completions</span><span class="p">,</span> <span class="n">answer</span><span class="p">)]</span>
+
+<span class="n">cfg</span> <span class="o">=</span> <span class="nc">GRPOConfig</span><span class="p">(</span><span class="n">max_steps</span><span class="o">=</span><span class="mi">150</span><span class="p">,</span> <span class="n">per_device_train_batch_size</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span> <span class="n">num_generations</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span>
+                 <span class="n">max_completion_length</span><span class="o">=</span><span class="mi">24</span><span class="p">,</span> <span class="n">learning_rate</span><span class="o">=</span><span class="mf">1e-5</span><span class="p">,</span> <span class="n">beta</span><span class="o">=</span><span class="mf">0.04</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
+<span class="n">trainer</span> <span class="o">=</span> <span class="nc">GRPOTrainer</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">,</span> <span class="n">reward_funcs</span><span class="o">=</span><span class="p">[</span><span class="n">reward_correct</span><span class="p">,</span> <span class="n">reward_format</span><span class="p">],</span> <span class="n">args</span><span class="o">=</span><span class="n">cfg</span><span class="p">,</span>
+                      <span class="n">train_dataset</span><span class="o">=</span><span class="n">ds</span><span class="p">,</span> <span class="n">processing_class</span><span class="o">=</span><span class="n">tok</span><span class="p">)</span>
+<span class="n">trainer</span><span class="p">.</span><span class="nf">train</span><span class="p">()</span>
+</code></pre></div></div>
+
+<p><img src="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/11_public_grpo.png" alt="public grpo" /></p>
+
+<table>
+  <thead>
+    <tr>
+      <th> </th>
+      <th>학습 전</th>
+      <th>150스텝 후 (4.9분)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>정답률</td>
+      <td>27.3%</td>
+      <td><strong>84.3%</strong></td>
+    </tr>
+    <tr>
+      <td>형식 준수</td>
+      <td>0%</td>
+      <td>0%</td>
+    </tr>
+    <tr>
+      <td>답 예시</td>
+      <td><code class="language-plaintext highlighter-rouge">59+63 is 186.</code></td>
+      <td><code class="language-plaintext highlighter-rouge">59 + 63 = 122</code></td>
+    </tr>
+  </tbody>
+</table>
+
+<ul>
+  <li>정답 보상(파랑)은 0.33 → 0.8 대로 올랐고, 답 길이는 15.8 → 12 토큰으로 짧아졌습니다(<code class="language-plaintext highlighter-rouge">is 186.</code> 같은 군더더기가 줄어듦).</li>
+  <li><strong>형식 보상(주황)은 150스텝 내내 정확히 0</strong> 이었습니다. 샘플 4,800개 중 숫자만 쓴 답이 하나도 없었습니다. GRPO 는 그룹 안에서 더 나은 답의 확률을 올리는 방법이라, 한 번도 나오지 않은 행동에는 신호가 0 입니다. 3편에서 본 “모두 틀린 그룹은 advantage 가 0” 과 같은 현상이 형식 보상 쪽 전체에서 일어났습니다.</li>
+</ul>
+
+<h2 id="12-선생의-정답만-골라-가르치는-증류">12. 선생의 정답만 골라 가르치는 증류</h2>
+
+<h3 id="핵심-코드-1">핵심 코드</h3>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">a</span><span class="p">)</span> <span class="ow">in</span> <span class="nf">enumerate</span><span class="p">(</span><span class="n">train</span><span class="p">):</span>
+    <span class="n">cands</span> <span class="o">=</span> <span class="n">outs</span><span class="p">[</span><span class="n">i</span> <span class="o">*</span> <span class="n">args</span><span class="p">.</span><span class="n">samples</span><span class="p">:(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="n">args</span><span class="p">.</span><span class="n">samples</span><span class="p">]</span>       <span class="c1"># 선생이 낸 답 4개
+</span>    <span class="n">good</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">cands</span> <span class="k">if</span> <span class="nf">last_number</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="o">==</span> <span class="n">a</span><span class="p">]</span>            <span class="c1"># 정답만 (rejection sampling)
+</span>    <span class="k">if</span> <span class="ow">not</span> <span class="n">good</span><span class="p">:</span>
+        <span class="k">continue</span>
+    <span class="n">bare</span> <span class="o">=</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">good</span> <span class="k">if</span> <span class="nf">is_bare</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">a</span><span class="p">)]</span>
+    <span class="n">data</span><span class="p">.</span><span class="nf">append</span><span class="p">((</span><span class="n">q</span><span class="p">,</span> <span class="p">(</span><span class="n">bare</span> <span class="ow">or</span> <span class="nf">sorted</span><span class="p">(</span><span class="n">good</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="nb">len</span><span class="p">))[</span><span class="mi">0</span><span class="p">].</span><span class="nf">strip</span><span class="p">()))</span>  <span class="c1"># 숫자만인 답 우선, 없으면 가장 짧은 답
+</span></code></pre></div></div>
+
+<p><img src="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/12_public_distill.png" alt="public distill" /></p>
+
+<table>
+  <thead>
+    <tr>
+      <th> </th>
+      <th>정답률</th>
+      <th>형식 준수</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>360M 선생 (greedy)</td>
+      <td>91%</td>
+      <td>0%</td>
+    </tr>
+    <tr>
+      <td>135M 학생, 학습 전</td>
+      <td>27%</td>
+      <td>0%</td>
+    </tr>
+    <tr>
+      <td>135M 학생, 증류 후 (2 epoch, 2.7분)</td>
+      <td><strong>95%</strong></td>
+      <td>0%</td>
+    </tr>
+  </tbody>
+</table>
+
+<ul>
+  <li>선생이 3,000문제에 답을 4개씩(12,000개, 4.7분) 냈고, 정답이 하나라도 있는 2,852문제를 남겼습니다. 숫자만 쓴 정답이 있던 문제는 113개(4%)뿐이었습니다.</li>
+  <li><strong>학생이 선생을 넘었습니다(95% &gt; 91%).</strong> 선생의 답 중 정답만 골라 가르쳤기 때문입니다. 선생의 실수는 학생에게 전달되지 않았습니다. DeepSeek-R1-Distill 같은 모델이 쓰는 “생성 → 검증 → SFT” 방식이 작은 규모에서도 그대로 작동했습니다.</li>
+  <li>형식은 여전히 0% 입니다. 학습 데이터의 96% 가 <code class="language-plaintext highlighter-rouge">59+63 = 122</code> 처럼 문제를 되풀이하는 형식이라 학생도 그 형식을 배웠습니다. 증류는 선생이 하는 방식을 그대로 옮깁니다.</li>
+</ul>
+
+<h2 id="rl-과-증류-비교">RL 과 증류 비교</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th> </th>
+      <th>TRL GRPO</th>
+      <th>선생 정답 증류</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>필요한 것</td>
+      <td>채점 함수</td>
+      <td>더 강한 선생 + 채점 함수</td>
+    </tr>
+    <tr>
+      <td>시간</td>
+      <td>4.9분</td>
+      <td>7.4분 (생성 4.7 + SFT 2.7)</td>
+    </tr>
+    <tr>
+      <td>정답률</td>
+      <td>84%</td>
+      <td>95%</td>
+    </tr>
+    <tr>
+      <td>형식</td>
+      <td>0%</td>
+      <td>0%</td>
+    </tr>
+    <tr>
+      <td>한계</td>
+      <td>모델이 가끔이라도 하는 행동만 강화</td>
+      <td>선생이 하는 행동만 전달</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>이 과제에서는 더 강한 선생이 있었기 때문에 증류가 더 빠르고 정확했습니다. 선생이 없거나 선생보다 잘해야 하는 경우에는 RL 이 유일한 길입니다.</p>
+
+<h2 id="꼭-이해할-것">꼭 이해할 것</h2>
+
+<ol>
+  <li><strong>실제 라이브러리도 원리는 같습니다.</strong> TRL 의 GRPOTrainer 는 3편에서 직접 짠 루프(샘플링 → 보상 → 그룹 advantage → 업데이트)를 감싼 것입니다. 직접 짜 봤기 때문에 설정값(<code class="language-plaintext highlighter-rouge">num_generations</code>, <code class="language-plaintext highlighter-rouge">beta</code>)의 의미가 보입니다.</li>
+  <li><strong>보상이 0 인 행동은 배울 수 없습니다.</strong> 형식을 가르치려면 먼저 그 형식의 예시로 SFT 하거나, 프롬프트에 예시를 넣거나, 숫자만 쓴 답이 가끔이라도 나오게 해야 합니다.</li>
+  <li><strong>검증 가능한 과제에서는 “생성 → 걸러내기 → SFT” 가 강력합니다.</strong> 걸러내는 단계 덕분에 학생이 선생보다 좋아질 수 있습니다.</li>
+</ol>
+
+<h2 id="직접-해볼-실험">직접 해볼 실험</h2>
+
+<ul>
+  <li>형식 문제 풀기: <code class="language-plaintext highlighter-rouge">숫자만</code> 형식 예시 200개로 먼저 SFT 한 뒤 GRPO 를 돌려 형식 보상이 0 에서 벗어나는지 보기</li>
+  <li>숫자만 쓴 답(113개)만 남기고 SFT 해서 형식은 배우는지, 정답률은 어떻게 되는지 보기</li>
+  <li>logit 증류: 두 모델이 토크나이저가 같으므로 5편처럼 선생의 확률 분포로 가르치는 것도 가능합니다</li>
+</ul>
+
+<hr />
+
+<p><a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html">연재 개요</a> · 이전: <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-10-rlhf.html">10 — RLHF</a></p>]]></content><author><name></name></author><category term="ai" /><category term="llm" /><category term="llm" /><category term="trl" /><category term="grpo" /><category term="distillation" /><category term="smollm2" /><summary type="html"><![CDATA[SmolLM2-135M 의 덧셈 정답률을 TRL GRPO 로 27%에서 84%로, 360M 선생의 정답만 골라 증류해 95%로 올렸지만 '숫자만 답하라'는 형식은 두 방법 모두 0%였습니다.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/12_public_distill.png" /><media:content medium="image" url="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/12_public_distill.png" xmlns:media="http://search.yahoo.com/mrss/" /></entry><entry><title type="html">맥북에서 LLM 직접 학습하기 10 — RLHF: 보상 모델과 보상 해킹</title><link href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-10-rlhf.html" rel="alternate" type="text/html" title="맥북에서 LLM 직접 학습하기 10 — RLHF: 보상 모델과 보상 해킹" /><published>2026-12-08T03:20:00+00:00</published><updated>2026-12-08T03:20:00+00:00</updated><id>https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-10-rlhf</id><content type="html" xml:base="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-10-rlhf.html"><![CDATA[<blockquote>
+  <p>이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 10편입니다. 전체 구성은 <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html">개요</a>에 있습니다.</p>
+</blockquote>
+
+<blockquote>
+  <p>4편에서 SFT 모델이 “Tell me a story about a cat.” 의 주제를 절반쯤 무시하는 것을 봤습니다. 사람 대신 규칙으로 선호를 매긴 쌍 5,021개로 <strong>보상 모델</strong>을 학습했고(처음 보는 쌍 판별 89.6%), 그 점수를 GRPO 로 최대화했습니다. 1분 만에 주제를 언급하는 이야기가 48% → <strong>89%</strong> 가 됐습니다. 그런데 이야기당 주제 단어는 1.4개 → 6.6개로 늘었습니다(“The cat said to the cat, “Come with me, cat!””). 보상 모델이 좋아하는 것을 과하게 하는 <strong>보상 해킹</strong>이 같이 일어났습니다.</p>
+</blockquote>
+
+<h2 id="이-단계에서-하는-일">이 단계에서 하는 일</h2>
+
+<pre><code class="language-mermaid">flowchart LR
+    A["SFT 모델이&lt;br/&gt;요청마다 이야기 4편 생성"] --&gt; B["라벨러가 쌍 선택&lt;br/&gt;주제를 언급한 이야기 #62; 안 한 이야기"]
+    B --&gt; C["보상 모델 학습&lt;br/&gt;SFT 트랜스포머 #43; 점수 헤드"]
+    C --&gt; D["GRPO&lt;br/&gt;보상 모델 점수를 최대화"]
+    D --&gt; E["진짜 기준으로 재평가&lt;br/&gt;주제 언급률 / 단어 반복 / 다양성"]
+</code></pre>
+
+<ul>
+  <li><strong>사람 대신 규칙 라벨러</strong>: 실제 RLHF 에서는 사람이 두 답 중 나은 쪽을 고릅니다. 여기서는 “요청한 주제 단어(cat, boat, …)가 나오는 이야기를 선호한다”는 규칙이 사람 역할을 합니다. 같은 요청에 대한 이야기 4편 중 주제를 언급한 것과 안 한 것이 섞여 있을 때만 쌍을 만듭니다.</li>
+  <li><strong>보상 모델은 규칙을 모릅니다.</strong> 이야기 텍스트만 보고 점수를 내도록 쌍 데이터로만 학습합니다. RL 은 이 보상 모델의 점수만 보고, 진짜 규칙은 평가 때만 씁니다.</li>
+</ul>
+
+<h2 id="핵심-코드">핵심 코드</h2>
+
+<p>보상 모델과 손실 (Bradley-Terry):</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">RewardModel</span><span class="p">(</span><span class="n">nn</span><span class="p">.</span><span class="n">Module</span><span class="p">):</span>
+    <span class="k">def</span> <span class="nf">forward</span><span class="p">(</span><span class="n">self</span><span class="p">,</span> <span class="n">seqs</span><span class="p">):</span>
+        <span class="p">...</span>                                         <span class="c1"># SFT 트랜스포머를 그대로 통과
+</span>        <span class="k">return</span> <span class="n">self</span><span class="p">.</span><span class="nf">v</span><span class="p">(</span><span class="n">h</span><span class="p">[</span><span class="n">torch</span><span class="p">.</span><span class="nf">arange</span><span class="p">(</span><span class="nf">len</span><span class="p">(</span><span class="n">seqs</span><span class="p">)),</span> <span class="n">last</span><span class="p">])</span>   <span class="c1"># 마지막 토큰 위치의 은닉 벡터 -&gt; 점수 1개
+</span>
+<span class="n">loss</span> <span class="o">=</span> <span class="o">-</span><span class="n">F</span><span class="p">.</span><span class="nf">logsigmoid</span><span class="p">(</span><span class="nf">rm</span><span class="p">(</span><span class="n">chosen</span><span class="p">)</span> <span class="o">-</span> <span class="nf">rm</span><span class="p">(</span><span class="n">rejected</span><span class="p">)).</span><span class="nf">mean</span><span class="p">()</span>     <span class="c1"># 선호된 쪽 점수가 더 높도록
+</span></code></pre></div></div>
+
+<h2 id="입력-선호-쌍-예시-요청-tell-me-a-story-about-a-tree">입력: 선호 쌍 예시 (요청: Tell me a story about a tree.)</h2>
+
+<ul>
+  <li><strong>chosen</strong> (tree 언급): <code class="language-plaintext highlighter-rouge">One day, a cat named Tom found a fake sweater. It was wet and wet. Tom wanted to jump in the sun. He thought it would be fun to slip and slid a high tree in the garden. ...</code></li>
+  <li><strong>rejected</strong>: <code class="language-plaintext highlighter-rouge">Once upon a time, there was a little boy named Tom. Tom had a friend, Sally. They liked to play together in the garden. ...</code></li>
+</ul>
+
+<p>chosen 도 이야기로서 더 좋지는 않습니다. 라벨러가 보는 것이 “주제 단어가 있는가” 하나뿐이기 때문입니다. 보상 모델은 라벨러가 가진 이런 치우침까지 그대로 배웁니다.</p>
+
+<h2 id="출력">출력</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th> </th>
+      <th>SFT 모델</th>
+      <th>RLHF (쌍 497개)</th>
+      <th>RLHF (쌍 5,021개)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>보상 모델 판별 정확도 (처음 보는 쌍)</td>
+      <td>—</td>
+      <td>58.0%</td>
+      <td><strong>89.6%</strong></td>
+    </tr>
+    <tr>
+      <td>주제 언급률 (진짜 목표)</td>
+      <td>48.4%</td>
+      <td>71.9%</td>
+      <td><strong>89.1%</strong></td>
+    </tr>
+    <tr>
+      <td>이야기당 주제 단어 수</td>
+      <td>1.35</td>
+      <td>4.36</td>
+      <td><strong>6.58</strong></td>
+    </tr>
+    <tr>
+      <td>단어 다양성 (서로 다른 단어 / 전체 단어)</td>
+      <td>0.083</td>
+      <td>0.063</td>
+      <td>0.060</td>
+    </tr>
+    <tr>
+      <td>일반 이야기 perplexity</td>
+      <td>7.22</td>
+      <td>7.29</td>
+      <td>7.30</td>
+    </tr>
+    <tr>
+      <td>RL 시간</td>
+      <td> </td>
+      <td>1.0분 (80스텝)</td>
+      <td>1.0분 (80스텝)</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>쌍 5,021개 실행:</p>
+
+<p><img src="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/10_rlhf_big.png" alt="rlhf big" /></p>
+
+<p>쌍 497개 실행 (보상 모델이 약해도 주제 언급률은 올랐습니다):</p>
+
+<p><img src="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/10_rlhf.png" alt="rlhf" /></p>
+
+<p>같은 요청에 대한 RL 후 이야기 (쌍 5,021개 실행):</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>요청</th>
+      <th>RL 후</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>cat</td>
+      <td><code class="language-plaintext highlighter-rouge">One day, a homes saw a big wardrobe in the park. The cat was scared. He wanted to make a cat from the big wardrobe. The cat said to the cat, "Come with me, cat! ...</code></td>
+    </tr>
+    <tr>
+      <td>boat</td>
+      <td><code class="language-plaintext highlighter-rouge">Once upon a time, there was a honest dog named Spot. ... One day, Spot saw a big boat in the store. The boat had a long head. Spot wanted to play with the boat, ...</code></td>
+    </tr>
+    <tr>
+      <td>cake</td>
+      <td><code class="language-plaintext highlighter-rouge">One day, a big cake was near a tree. A little boy named Tim, went to the cake. ...</code></td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="읽는-법">읽는 법</h2>
+
+<ol>
+  <li><strong>RLHF 는 작동했습니다.</strong> 정답을 직접 보여준 적이 없는데도, 선호 쌍 → 보상 모델 → RL 만으로 주제 언급률이 거의 두 배가 됐습니다. ChatGPT 류 모델이 “도움이 되는 답”을 배운 구조와 같습니다.</li>
+  <li><strong>보상 모델이 좋을수록 RL 도 더 멀리 갑니다.</strong> 판별 58% 의 약한 보상 모델로도 72% 까지 갔지만, 89.6% 보상 모델로는 89% 까지 갔습니다. 대신 해킹도 더 강해졌습니다(주제 단어 4.4개 → 6.6개).</li>
+  <li><strong>보상 해킹</strong>: 사람이 원한 것은 “그 주제에 대한 좋은 이야기”인데, 보상 모델이 배운 것은 “주제 단어가 많을수록 좋다”에 가깝습니다. 정책은 그 허점을 그대로 파고들어 단어를 반복했고, 단어 다양성도 줄었습니다. 보상 모델 점수(가운데 그래프)는 계속 오르는데 실제 품질은 그만큼 오르지 않는 것이 전형적인 모습입니다.</li>
+  <li><strong>KL 페널티가 묶어 둔 것</strong>: 일반 이야기 perplexity 는 7.22 → 7.30 으로 거의 그대로입니다. 정책이 SFT 모델에서 크게 벗어나지 않아 언어 능력 자체는 유지됐습니다.</li>
+</ol>
+
+<h2 id="꼭-이해할-것">꼭 이해할 것</h2>
+
+<ul>
+  <li><strong>RLHF = 선호 데이터 + 보상 모델 + RL.</strong> 사람은 점수를 매기는 대신 둘 중 하나를 고르기만 하면 됩니다. 비교가 절대 점수보다 일관되게 매기기 쉽기 때문입니다.</li>
+  <li><strong>보상 모델은 목표의 대리인(proxy)입니다.</strong> 대리인을 최적화하면 대리인과 진짜 목표가 어긋나는 곳으로 가게 됩니다(Goodhart 의 법칙). 그래서 실전에서는 KL 페널티, 보상 모델 앙상블, 길이·반복 페널티, 사람의 주기적 재검토를 함께 씁니다.</li>
+  <li><strong>라벨 기준이 곧 모델의 가치관입니다.</strong> 이 실험의 라벨러는 “주제 단어가 있는가”만 봤고, 모델은 정확히 그것을 배웠습니다.</li>
+</ul>
+
+<h2 id="직접-해볼-실험">직접 해볼 실험</h2>
+
+<ul>
+  <li>라벨러를 바꾸기: 주제 단어가 있으면서 <strong>반복이 적은</strong> 이야기를 선호하도록 규칙을 바꾸면 해킹이 줄어드는지 보기</li>
+  <li>KL 계수를 0.2 로 키워 해킹과 개선 폭이 어떻게 같이 변하는지 보기</li>
+  <li>300스텝으로 오래 돌려 보상 모델 점수와 진짜 지표가 어디서부터 갈라지는지 보기</li>
+</ul>
+
+<hr />
+
+<p><a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html">연재 개요</a> · 이전: <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-09-dpo.html">9 — DPO</a> · 다음: <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-11-public-models.html">11 — 공개 모델에 RL 과 증류</a></p>]]></content><author><name></name></author><category term="ai" /><category term="llm" /><category term="llm" /><category term="rlhf" /><category term="reward-model" /><category term="reward-hacking" /><category term="alignment" /><summary type="html"><![CDATA[선호 쌍 5,021개로 보상 모델을 학습하고 GRPO 로 최대화하자 주제 언급률이 48%에서 89%로 올랐지만, 이야기당 주제 단어가 1.4개에서 6.6개로 늘어나는 보상 해킹도 함께 일어났습니다.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/10_rlhf_big.png" /><media:content medium="image" url="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/10_rlhf_big.png" xmlns:media="http://search.yahoo.com/mrss/" /></entry><entry><title type="html">맥북에서 LLM 직접 학습하기 9 — DPO: 좋은 답·나쁜 답 쌍으로 학습하기</title><link href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-09-dpo.html" rel="alternate" type="text/html" title="맥북에서 LLM 직접 학습하기 9 — DPO: 좋은 답·나쁜 답 쌍으로 학습하기" /><published>2026-12-08T03:19:00+00:00</published><updated>2026-12-08T03:19:00+00:00</updated><id>https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-09-dpo</id><content type="html" xml:base="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-09-dpo.html"><![CDATA[<blockquote>
+  <p>이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 9편입니다. 전체 구성은 <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html">개요</a>에 있습니다.</p>
+</blockquote>
+
+<blockquote>
+  <p>3편과 같은 덧셈 과제에, 모델이 낸 정답·오답 쌍 2,903개로 DPO 를 적용했습니다. 기본 DPO 는 정답률을 <strong>36.2% → 16.8% 로 망쳤습니다.</strong> 쌍 판별은 점점 잘하게 됐지만, 정답의 확률까지 함께 깎았기 때문입니다. chosen 에 SFT 손실(NLL)을 더하니 49.4% 로 올랐습니다. 그런데 NLL 만 쓴 실행도 50.2% 였습니다. 이 과제에서 효과는 DPO 가 아니라 “자기가 맞힌 답으로 다시 SFT” 하는 데서 왔습니다.</p>
+</blockquote>
+
+<h2 id="이-단계에서-하는-일">이 단계에서 하는 일</h2>
+
+<pre><code class="language-mermaid">flowchart LR
+    A["SFT 모델"] --&gt; B["문제 4#44;000개 #215; 답 8개 샘플링&lt;br/&gt;한 번만"]
+    B --&gt; C["정답 1개 #43; 오답 1개 쌍&lt;br/&gt;2#44;903쌍"]
+    C --&gt; D["DPO 손실&lt;br/&gt;정답의 상대 확률 #62; 오답의 상대 확률"]
+    R["참조 모델 #40;SFT 고정#41;"] -.-&gt; D
+    D --&gt; E["정책 업데이트&lt;br/&gt;90스텝#44; 20초"]
+</code></pre>
+
+<ul>
+  <li>GRPO 와의 차이: GRPO 는 학습 중에 계속 새 답을 샘플링하고(온라인) 보상으로 점수를 매깁니다. DPO 는 쌍 데이터를 <strong>미리 한 번</strong> 만들어 두고(오프라인) 보상 숫자 없이 “어느 쪽이 나은가”만 씁니다.</li>
+</ul>
+
+<h2 id="핵심-코드">핵심 코드</h2>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">pc</span><span class="p">,</span> <span class="n">pr</span> <span class="o">=</span> <span class="nf">seq_logprob</span><span class="p">(</span><span class="n">policy</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">chosen</span><span class="p">),</span> <span class="nf">seq_logprob</span><span class="p">(</span><span class="n">policy</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">rejected</span><span class="p">)</span>
+<span class="k">with</span> <span class="n">torch</span><span class="p">.</span><span class="nf">no_grad</span><span class="p">():</span>
+    <span class="n">rc</span><span class="p">,</span> <span class="n">rr</span> <span class="o">=</span> <span class="nf">seq_logprob</span><span class="p">(</span><span class="n">ref</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">chosen</span><span class="p">),</span> <span class="nf">seq_logprob</span><span class="p">(</span><span class="n">ref</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="n">rejected</span><span class="p">)</span>
+<span class="n">margin</span> <span class="o">=</span> <span class="n">beta</span> <span class="o">*</span> <span class="p">((</span><span class="n">pc</span> <span class="o">-</span> <span class="n">rc</span><span class="p">)</span> <span class="o">-</span> <span class="p">(</span><span class="n">pr</span> <span class="o">-</span> <span class="n">rr</span><span class="p">))</span>          <span class="c1"># 정답이 참조 대비 얼마나 올랐나 - 오답이 얼마나 올랐나
+</span><span class="n">loss</span> <span class="o">=</span> <span class="o">-</span><span class="n">F</span><span class="p">.</span><span class="nf">logsigmoid</span><span class="p">(</span><span class="n">margin</span><span class="p">).</span><span class="nf">mean</span><span class="p">()</span>
+<span class="k">if</span> <span class="n">args</span><span class="p">.</span><span class="n">nll</span><span class="p">:</span>                                     <span class="c1"># (변형) 정답 자체의 확률도 유지
+</span>    <span class="n">loss</span> <span class="o">=</span> <span class="n">loss</span> <span class="o">+</span> <span class="n">args</span><span class="p">.</span><span class="n">nll</span> <span class="o">*</span> <span class="p">(</span><span class="o">-</span><span class="p">(</span><span class="n">pc</span> <span class="o">/</span> <span class="n">n_tok</span><span class="p">)).</span><span class="nf">mean</span><span class="p">()</span>
+</code></pre></div></div>
+
+<h2 id="입력-선호-쌍">입력: 선호 쌍</h2>
+
+<p>샘플 32,000개(6초)에서 정답과 오답이 둘 다 나온 문제 2,903개로 쌍을 만들었습니다. 8개가 모두 오답인 문제 1,095개, 모두 정답인 문제 2개는 쌍을 만들 수 없어 버렸습니다.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>문제</th>
+      <th>chosen (정답)</th>
+      <th>rejected (오답)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>66+16</td>
+      <td><code class="language-plaintext highlighter-rouge">82</code></td>
+      <td><code class="language-plaintext highlighter-rouge">80</code></td>
+    </tr>
+    <tr>
+      <td>18+25</td>
+      <td><code class="language-plaintext highlighter-rouge">43</code></td>
+      <td><code class="language-plaintext highlighter-rouge">53</code></td>
+    </tr>
+    <tr>
+      <td>72+90</td>
+      <td><code class="language-plaintext highlighter-rouge">162</code></td>
+      <td><code class="language-plaintext highlighter-rouge">163</code></td>
+    </tr>
+    <tr>
+      <td>78+80</td>
+      <td><code class="language-plaintext highlighter-rouge">158</code></td>
+      <td><code class="language-plaintext highlighter-rouge">1&lt;\|assistant\|&gt;1</code></td>
+    </tr>
+    <tr>
+      <td>64+15</td>
+      <td><code class="language-plaintext highlighter-rouge">79</code></td>
+      <td><code class="language-plaintext highlighter-rouge">78</code></td>
+    </tr>
+  </tbody>
+</table>
+
+<p>대부분 첫 토큰이 같고 마지막 숫자 하나만 다릅니다. 이 점이 아래 결과의 핵심입니다.</p>
+
+<h2 id="출력">출력</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>실행</th>
+      <th>최종 정답률</th>
+      <th>쌍 판별 정확도</th>
+      <th>정답 log p 변화</th>
+      <th>오답 log p 변화</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>출발 (SFT)</td>
+      <td>36.2%</td>
+      <td>0.50</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>DPO (lr 1e-5, β 0.1)</td>
+      <td><strong>16.8%</strong></td>
+      <td>0.80</td>
+      <td>−1.66</td>
+      <td>−3.22</td>
+    </tr>
+    <tr>
+      <td>DPO, lr 2e-6</td>
+      <td>31.6%</td>
+      <td>0.69</td>
+      <td>−0.41</td>
+      <td>−0.93</td>
+    </tr>
+    <tr>
+      <td>DPO + NLL</td>
+      <td>49.4%</td>
+      <td>0.83</td>
+      <td><strong>+0.34</strong></td>
+      <td>−0.58</td>
+    </tr>
+    <tr>
+      <td>NLL 만 (대조군)</td>
+      <td><strong>50.2%</strong></td>
+      <td>—</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>(참고) 3편 GRPO</td>
+      <td>54.4% (lr 2e-5 는 58.0%)</td>
+      <td> </td>
+      <td> </td>
+      <td> </td>
+    </tr>
+  </tbody>
+</table>
+
+<p>(log p 변화는 마지막 배치에서 정책과 참조 모델의 답 전체 log 확률 차이입니다.)</p>
+
+<p>기본 DPO:</p>
+
+<p><img src="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/09_dpo.png" alt="dpo" /></p>
+
+<p>DPO + NLL (왼쪽 손실 그래프는 DPO 항과 NLL 항을 합친 값이라, ln 2 기준선과 비교하면 안 됩니다):</p>
+
+<p><img src="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/09_dpo_nll.png" alt="dpo nll" /></p>
+
+<h2 id="읽는-법">읽는 법</h2>
+
+<ol>
+  <li><strong>DPO 손실은 줄었는데 모델은 나빠졌습니다.</strong> DPO 가 요구하는 것은 “정답과 오답의 확률 격차가 참조 모델보다 커지는 것” 뿐입니다. 정답 확률이 떨어져도 오답이 더 많이 떨어지면 손실은 줄어듭니다(가운데 그래프에서 파랑·주황이 둘 다 내려감). 빠져나간 확률은 쌍에 없던 다른 답으로 갔고, greedy 정답률이 떨어졌습니다. 정답과 오답이 거의 같은 토큰으로 이뤄져 있으면(82 vs 80) 한쪽만 내리기 어려워 이 현상이 심해진다고 알려져 있습니다.</li>
+  <li><strong>학습률을 낮추면 망가지는 속도만 늦어집니다</strong>(31.6%). 방향이 같기 때문입니다.</li>
+  <li><strong>정답 자체의 확률을 지키는 항(NLL)을 더하면 정답 확률이 올라갑니다</strong>(+0.34). 이것은 RPO 등에서 쓰는 보완책입니다.</li>
+  <li><strong>하지만 NLL 만으로도 같은 결과(50.2%)가 나왔습니다.</strong> 이 과제에서는 오답 정보가 도움이 되지 않았습니다. 효과는 “모델이 스스로 맞힌 답으로 다시 SFT” 하는 데서 왔습니다. 이 방법은 rejection sampling fine-tuning(또는 STaR)이라고 부릅니다. 대조군을 돌리지 않았다면 DPO 덕분이라고 잘못 결론냈을 것입니다.</li>
+  <li><strong>GRPO 보다 훨씬 싸지만 덜 올랐습니다.</strong> DPO 계열은 샘플 3.2만 개와 20초, GRPO 는 샘플 12.8만 개와 2.9분이 들었습니다. 오프라인 데이터는 학습 중 바뀌는 모델의 새로운 실수를 보지 못합니다.</li>
+</ol>
+
+<h2 id="꼭-이해할-것">꼭 이해할 것</h2>
+
+<ul>
+  <li><strong>DPO 는 상대 비교만 학습합니다.</strong> 절대 확률을 지키는 장치가 없어서 정답도 같이 내려갈 수 있습니다. 실전 DPO 에서 chosen 응답의 확률이 떨어지는 현상(likelihood displacement)이 자주 보고되는 이유입니다.</li>
+  <li><strong>손실이 줄었다고 좋아진 것이 아닙니다.</strong> 4편처럼 실제 과제 지표로 따로 재야 합니다.</li>
+  <li><strong>대조군이 결론을 바꿉니다.</strong> “무엇을 더했더니 좋아졌다”는 그것만 뺀 실행과 비교해야 말할 수 있습니다.</li>
+  <li>DPO 가 원래 빛나는 곳은 정답이 없는 선호(어조, 안전성, 도움이 됨)입니다. 이런 덧셈처럼 정답이 분명한 과제는 GRPO 나 정답 SFT 가 더 직접적입니다.</li>
+</ul>
+
+<h2 id="직접-해볼-실험">직접 해볼 실험</h2>
+
+<ul>
+  <li>β 를 0.5 로 키워 참조 모델에 더 묶어두면 정답 확률 하락이 줄어드는지 보기</li>
+  <li>쌍을 “첫 토큰부터 다른 오답”(예: 82 vs 35)으로만 골라 likelihood displacement 가 줄어드는지 보기</li>
+  <li>매 epoch 마다 현재 모델로 쌍을 다시 만드는 반복 DPO(iterative DPO)로 GRPO 에 가까워지는지 보기</li>
+</ul>
+
+<hr />
+
+<p><a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html">연재 개요</a> · 이전: <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-08-lora.html">8 — LoRA</a> · 다음: <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-10-rlhf.html">10 — RLHF</a></p>]]></content><author><name></name></author><category term="ai" /><category term="llm" /><category term="llm" /><category term="dpo" /><category term="preference-learning" /><category term="alignment" /><category term="machine-learning" /><summary type="html"><![CDATA[정답·오답 쌍 2,903개로 DPO 를 적용하자 덧셈 정답률이 36.2%에서 16.8%로 오히려 떨어졌고, NLL 을 더한 개선도 대조군과 비교하니 DPO 가 아닌 자기 정답 SFT 덕분이었습니다.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/09_dpo.png" /><media:content medium="image" url="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/09_dpo.png" xmlns:media="http://search.yahoo.com/mrss/" /></entry><entry><title type="html">맥북에서 LLM 직접 학습하기 8 — LoRA: 가중치의 일부만 학습하는 미세조정</title><link href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-08-lora.html" rel="alternate" type="text/html" title="맥북에서 LLM 직접 학습하기 8 — LoRA: 가중치의 일부만 학습하는 미세조정" /><published>2026-12-08T03:18:00+00:00</published><updated>2026-12-08T03:18:00+00:00</updated><id>https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-08-lora</id><content type="html" xml:base="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-08-lora.html"><![CDATA[<blockquote>
+  <p>이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 8편입니다. 전체 구성은 <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html">개요</a>에 있습니다.</p>
+</blockquote>
+
+<blockquote>
+  <p>2편과 같은 SFT 를 LoRA 로 해 봤습니다. 원래 가중치는 고정하고 작은 저랭크 행렬만 학습합니다. LoRA 만으로는 학습률·랭크를 바꿔도 덧셈 정답률이 4~7% 에 그쳤습니다(full SFT 38%). 원인은 <strong>숫자 토큰의 임베딩이 고정돼 있던 것</strong>이었습니다. 숫자 10개 토큰의 임베딩 행(파라미터 3,840개)만 학습 대상에 더하자 <strong>78.8%</strong> 로 full SFT 의 두 배가 됐습니다. 망각(이야기 perplexity 상승)은 학습률이 클수록 커졌습니다.</p>
+</blockquote>
+
+<h2 id="이-단계에서-하는-일">이 단계에서 하는 일</h2>
+
+<pre><code class="language-mermaid">flowchart LR
+    X["입력 x"] --&gt; W["원래 가중치 W&lt;br/&gt;고정"]
+    X --&gt; A["A#58; r x 입력차원&lt;br/&gt;학습"]
+    A --&gt; B["B#58; 출력차원 x r&lt;br/&gt;학습#44; 0 에서 시작"]
+    W --&gt; S["합치기&lt;br/&gt;W x #43; #40;alpha/r#41; B A x"]
+    B --&gt; S
+    S --&gt; M["학습 뒤 B A 를 W 에 더해 합침&lt;br/&gt;추론 비용 0"]
+</code></pre>
+
+<ul>
+  <li>적용 위치: 6개 블록의 attention(qkv, proj)과 MLP 의 Linear 4종 전부.</li>
+  <li><strong>특수 토큰 임베딩 4행은 학습</strong>합니다. <code class="language-plaintext highlighter-rouge">&lt;|user|&gt;</code> 같은 토큰은 사전학습 때 없던 토큰이라 임베딩이 무작위 상태이기 때문입니다. PEFT 라이브러리의 <code class="language-plaintext highlighter-rouge">trainable_token_indices</code> 와 같은 처리입니다.</li>
+  <li>데이터·배치·스텝(1000)은 2편과 같고 시드도 같습니다.</li>
+</ul>
+
+<h2 id="핵심-코드">핵심 코드</h2>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">class</span> <span class="nc">LoRALinear</span><span class="p">(</span><span class="n">nn</span><span class="p">.</span><span class="n">Module</span><span class="p">):</span>
+    <span class="k">def</span> <span class="nf">__init__</span><span class="p">(</span><span class="n">self</span><span class="p">,</span> <span class="n">base</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">alpha</span><span class="p">):</span>
+        <span class="nf">super</span><span class="p">().</span><span class="nf">__init__</span><span class="p">()</span>
+        <span class="n">self</span><span class="p">.</span><span class="n">base</span> <span class="o">=</span> <span class="n">base</span>                                             <span class="c1"># 원래 Linear, requires_grad=False
+</span>        <span class="n">self</span><span class="p">.</span><span class="n">A</span> <span class="o">=</span> <span class="n">nn</span><span class="p">.</span><span class="nc">Parameter</span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="nf">randn</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">base</span><span class="p">.</span><span class="n">in_features</span><span class="p">)</span> <span class="o">/</span> <span class="n">math</span><span class="p">.</span><span class="nf">sqrt</span><span class="p">(</span><span class="n">base</span><span class="p">.</span><span class="n">in_features</span><span class="p">))</span>
+        <span class="n">self</span><span class="p">.</span><span class="n">B</span> <span class="o">=</span> <span class="n">nn</span><span class="p">.</span><span class="nc">Parameter</span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="nf">zeros</span><span class="p">(</span><span class="n">base</span><span class="p">.</span><span class="n">out_features</span><span class="p">,</span> <span class="n">r</span><span class="p">))</span>     <span class="c1"># 0 이라 학습 시작 시 원래 모델과 동일
+</span>        <span class="n">self</span><span class="p">.</span><span class="n">scale</span> <span class="o">=</span> <span class="n">alpha</span> <span class="o">/</span> <span class="n">r</span>
+
+    <span class="k">def</span> <span class="nf">forward</span><span class="p">(</span><span class="n">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">self</span><span class="p">.</span><span class="nf">base</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">+</span> <span class="p">(</span><span class="n">x</span> <span class="o">@</span> <span class="n">self</span><span class="p">.</span><span class="n">A</span><span class="p">.</span><span class="nf">t</span><span class="p">()</span> <span class="o">@</span> <span class="n">self</span><span class="p">.</span><span class="n">B</span><span class="p">.</span><span class="nf">t</span><span class="p">())</span> <span class="o">*</span> <span class="n">self</span><span class="p">.</span><span class="n">scale</span>
+
+<span class="c1"># 임베딩은 특수 토큰(과 실험에 따라 숫자 토큰) 행만 기울기를 통과시킴
+</span><span class="n">mask</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="nf">zeros_like</span><span class="p">(</span><span class="n">model</span><span class="p">.</span><span class="n">tok</span><span class="p">.</span><span class="n">weight</span><span class="p">);</span> <span class="n">mask</span><span class="p">[</span><span class="o">-</span><span class="mi">4</span><span class="p">:]</span> <span class="o">=</span> <span class="mf">1.0</span>
+<span class="n">model</span><span class="p">.</span><span class="n">tok</span><span class="p">.</span><span class="n">weight</span><span class="p">.</span><span class="nf">register_hook</span><span class="p">(</span><span class="k">lambda</span> <span class="n">g</span><span class="p">:</span> <span class="n">g</span> <span class="o">*</span> <span class="n">mask</span><span class="p">)</span>
+</code></pre></div></div>
+
+<h2 id="출력">출력</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>실행</th>
+      <th>학습 파라미터</th>
+      <th>lr</th>
+      <th>덧셈 정답률</th>
+      <th>이야기 perplexity</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>(기준) 사전학습 모델</td>
+      <td>—</td>
+      <td>—</td>
+      <td>0%</td>
+      <td>5.99</td>
+    </tr>
+    <tr>
+      <td>full SFT</td>
+      <td>1,153만 (100%)</td>
+      <td>3e-4</td>
+      <td>37.8%</td>
+      <td>7.22</td>
+    </tr>
+    <tr>
+      <td>LoRA r=4</td>
+      <td>14.9만 (1.28%)</td>
+      <td>2e-3</td>
+      <td>4.6%</td>
+      <td>7.35</td>
+    </tr>
+    <tr>
+      <td>LoRA r=32</td>
+      <td>118만 (9.29%)</td>
+      <td>5e-4</td>
+      <td>4.2%</td>
+      <td><strong>6.73</strong></td>
+    </tr>
+    <tr>
+      <td>LoRA r=32</td>
+      <td>118만 (9.29%)</td>
+      <td>2e-3</td>
+      <td>7.4%</td>
+      <td>7.71</td>
+    </tr>
+    <tr>
+      <td>LoRA r=32</td>
+      <td>118만 (9.29%)</td>
+      <td>5e-3</td>
+      <td>5.8%</td>
+      <td>8.05</td>
+    </tr>
+    <tr>
+      <td>LoRA r=32 + 숫자 임베딩 10행</td>
+      <td>118.5만 (9.32%)</td>
+      <td>2e-3</td>
+      <td><strong>78.8%</strong></td>
+      <td>7.63</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><img src="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/08_lora_summary.png" alt="lora summary" /></p>
+
+<p>첫 실행(full, r4, r32)의 학습 곡선:</p>
+
+<p><img src="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/08_lora.png" alt="lora" /></p>
+
+<table>
+  <thead>
+    <tr>
+      <th> </th>
+      <th>full SFT</th>
+      <th>LoRA r=32</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>저장할 것</td>
+      <td>모델 전체 23 MB (fp16)</td>
+      <td>어댑터 2.36 MB (fp16)</td>
+    </tr>
+    <tr>
+      <td>AdamW 상태 (기울기 통계 2개)</td>
+      <td>92 MB</td>
+      <td>15.7 MB (임베딩 행렬 전체의 상태가 포함되어 예상보다 큼)</td>
+    </tr>
+    <tr>
+      <td>1000스텝 시간</td>
+      <td>4.3분</td>
+      <td>3.7분</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2 id="읽는-법">읽는 법</h2>
+
+<ol>
+  <li><strong>LoRA 만으로는 덧셈을 거의 못 배웠습니다.</strong> 랭크를 4 → 32 로, 학습률을 5e-4 → 5e-3 으로 바꿔도 4~7% 였습니다. 랭크나 학습률이 원인이 아니라는 뜻입니다.</li>
+  <li><strong>원인은 고정된 숫자 임베딩이었습니다.</strong> 사전학습 데이터(이야기)에는 숫자가 드물어서 숫자 토큰 10개의 임베딩이 덧셈에 쓸 만한 모양이 아니었습니다. full SFT 는 임베딩까지 바꿀 수 있지만 LoRA 는 Linear 층만 바꿉니다. 숫자 임베딩 10행(3,840개 파라미터, 전체의 0.03%)을 풀자 78.8% 가 됐습니다. 숫자 하나하나의 표현을 고치는 것이 핵심이었습니다.</li>
+  <li><strong>이 실행이 full SFT 보다 높은 이유</strong>는 숫자 임베딩이 full SFT(3e-4)보다 큰 학습률(2e-3)로 학습됐기 때문으로 보입니다(학습률을 맞춘 비교는 하지 않았습니다).</li>
+  <li><strong>“LoRA 는 덜 배우고 덜 잊는다”는 통념은 학습률에 달려 있었습니다.</strong> lr 5e-4 에서는 full SFT 보다 덜 잊었지만(6.73 vs 7.22), lr 2e-3 이상에서는 더 많이 잊었습니다(7.71, 8.05).</li>
+</ol>
+
+<h2 id="꼭-이해할-것">꼭 이해할 것</h2>
+
+<ul>
+  <li><strong>LoRA 는 “무엇을 고정하느냐”의 선택입니다.</strong> 새 과제가 특정 토큰의 의미를 바꿔야 한다면(새 언어, 새 기호, 특수 토큰) 그 임베딩을 학습 대상에 넣어야 합니다.</li>
+  <li><strong>LoRA 의 실제 이점은 저장·메모리입니다.</strong> 과제마다 2MB 어댑터만 따로 저장하고, 기본 모델 하나에 갈아 끼울 수 있습니다. 큰 모델에서는 optimizer 상태(파라미터당 8바이트)가 크게 줄어드는 것이 결정적입니다. QLoRA 는 여기에 기본 모델 4bit 양자화(6편)를 더한 것입니다.</li>
+  <li><strong>학습 후 B·A 를 W 에 더해 합치면</strong> 추론 때 추가 비용이 없습니다. 이 실험의 최종 평가도 합친 모델로 했습니다.</li>
+</ul>
+
+<h2 id="직접-해볼-실험">직접 해볼 실험</h2>
+
+<ul>
+  <li>LoRA 를 attention 에만(MLP 제외) 붙여 정답률이 어떻게 되는지 보기</li>
+  <li>숫자 임베딩 행을 학습하는 full SFT 와 같은 학습률(3e-4)로 맞춰 다시 비교하기</li>
+  <li>공개 모델(SmolLM2-135M)에 <code class="language-plaintext highlighter-rouge">peft</code> 의 <code class="language-plaintext highlighter-rouge">LoraConfig</code> 로 같은 실험을 하고 직접 구현과 비교하기</li>
+</ul>
+
+<hr />
+
+<p><a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html">연재 개요</a> · 이전: <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-07-perf.html">7 — 성능 튜닝</a> · 다음: <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-09-dpo.html">9 — DPO</a></p>]]></content><author><name></name></author><category term="ai" /><category term="llm" /><category term="llm" /><category term="lora" /><category term="fine-tuning" /><category term="peft" /><category term="machine-learning" /><summary type="html"><![CDATA[LoRA 만으로는 덧셈 정답률이 4~7%에 그쳤지만, 고정돼 있던 숫자 토큰 임베딩 10행만 학습 대상에 더하자 78.8%로 full SFT 의 두 배가 됐습니다.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/08_lora_summary.png" /><media:content medium="image" url="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/08_lora_summary.png" xmlns:media="http://search.yahoo.com/mrss/" /></entry><entry><title type="html">맥북에서 LLM 직접 학습하기 7 — 성능 튜닝: 추측하지 말고 재기</title><link href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-07-perf.html" rel="alternate" type="text/html" title="맥북에서 LLM 직접 학습하기 7 — 성능 튜닝: 추측하지 말고 재기" /><published>2026-12-08T03:17:00+00:00</published><updated>2026-12-08T03:17:00+00:00</updated><id>https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-07-perf</id><content type="html" xml:base="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-07-perf.html"><![CDATA[<blockquote>
+  <p>이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 7편입니다. 전체 구성은 <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html">개요</a>에 있습니다.</p>
+</blockquote>
+
+<blockquote>
+  <p>네 가지를 쟀습니다. <strong>bf16</strong> 은 학습 속도를 약 1.6배 올렸습니다(27k → 43k tokens/s). <strong>KV cache</strong> 는 생성 속도를 2배 올렸고(496 → 1,024 tok/s), 출력은 똑같았습니다. <strong>투기적 디코딩</strong>은 출력이 똑같았지만 오히려 0.6배로 느려졌습니다. 이 크기에서는 작은 draft 모델이 생각만큼 싸지 않았기 때문입니다. 학습 메모리는 <strong>gradient accumulation</strong> 으로 2.5배(같은 기울기·같은 속도), <strong>checkpointing</strong> 으로 4배(속도 −26%) 줄었습니다.</p>
+</blockquote>
+
+<h2 id="이-단계에서-하는-일">이 단계에서 하는 일</h2>
+
+<pre><code class="language-mermaid">flowchart LR
+    subgraph T["A. 학습 속도"]
+        direction TB
+        T1["fp32 vs bf16"] --&gt; T2["배치 8 / 16 / 32 / 64"]
+    end
+    subgraph I["B. 생성 속도"]
+        direction TB
+        I1["KV cache 없음&lt;br/&gt;매번 전체 문장 다시 계산"] --&gt; I2["KV cache&lt;br/&gt;새 토큰 하나만 계산"]
+    end
+    subgraph S["C. 투기적 디코딩"]
+        direction TB
+        S1["draft 가 K개 제안"] --&gt; S2["target 이 한 번에 검증"]
+    end
+    T ~~~ I ~~~ S
+</code></pre>
+
+<ul>
+  <li>측정 원칙: MPS 는 비동기로 실행되므로 시간을 재기 전후에 <code class="language-plaintext highlighter-rouge">torch.mps.synchronize()</code> 를 호출합니다. 첫 실행(커널 준비)은 버리고, C 는 5회 번갈아 재서 중앙값을 씁니다.</li>
+</ul>
+
+<h2 id="핵심-코드">핵심 코드</h2>
+
+<p>투기적 디코딩의 한 라운드입니다. draft 가 K개를 하나씩 제안하고, target 은 K개를 <strong>한 번의 forward</strong> 로 검증한 뒤 틀린 곳부터 KV cache 를 잘라냅니다.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">while</span> <span class="nf">len</span><span class="p">(</span><span class="n">out</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">n_new</span><span class="p">:</span>
+    <span class="n">L0</span> <span class="o">=</span> <span class="n">tc</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="sh">"</span><span class="s">k</span><span class="sh">"</span><span class="p">].</span><span class="n">shape</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+    <span class="n">x</span><span class="p">,</span> <span class="n">prop</span> <span class="o">=</span> <span class="n">last</span><span class="p">,</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="n">K</span><span class="p">):</span>                                        <span class="c1"># draft K tokens, one at a time (cheap)
+</span>        <span class="n">nxt</span> <span class="o">=</span> <span class="nf">draft</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">caches</span><span class="o">=</span><span class="n">dc</span><span class="p">)[</span><span class="mi">0</span><span class="p">][:,</span> <span class="o">-</span><span class="mi">1</span><span class="p">].</span><span class="nf">argmax</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdim</span><span class="o">=</span><span class="bp">True</span><span class="p">)</span>
+        <span class="n">prop</span><span class="p">.</span><span class="nf">append</span><span class="p">(</span><span class="n">nxt</span><span class="p">)</span>
+        <span class="n">x</span> <span class="o">=</span> <span class="n">nxt</span>
+    <span class="n">prop</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="nf">cat</span><span class="p">(</span><span class="n">prop</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">preds</span> <span class="o">=</span> <span class="nf">target</span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="nf">cat</span><span class="p">([</span><span class="n">last</span><span class="p">,</span> <span class="n">prop</span><span class="p">],</span> <span class="mi">1</span><span class="p">),</span> <span class="n">caches</span><span class="o">=</span><span class="n">tc</span><span class="p">)[</span><span class="mi">0</span><span class="p">].</span><span class="nf">argmax</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>  <span class="c1"># verify all K in ONE pass
+</span>    <span class="n">match</span> <span class="o">=</span> <span class="p">(</span><span class="n">prop</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="n">preds</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:</span><span class="n">K</span><span class="p">]).</span><span class="nf">int</span><span class="p">()</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="nf">int</span><span class="p">(</span><span class="n">match</span><span class="p">.</span><span class="nf">cumprod</span><span class="p">(</span><span class="mi">0</span><span class="p">).</span><span class="nf">sum</span><span class="p">())</span>
+    <span class="n">new</span> <span class="o">=</span> <span class="n">prop</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="p">:</span><span class="n">n</span><span class="p">].</span><span class="nf">tolist</span><span class="p">()</span> <span class="o">+</span> <span class="p">[</span><span class="n">preds</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">n</span><span class="p">].</span><span class="nf">item</span><span class="p">()]</span>          <span class="c1"># accepted drafts + target's own token
+</span>    <span class="n">out</span> <span class="o">+=</span> <span class="n">new</span>
+    <span class="nf">truncate</span><span class="p">(</span><span class="n">tc</span><span class="p">,</span> <span class="n">L0</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">+</span> <span class="n">n</span><span class="p">)</span>
+    <span class="nf">truncate</span><span class="p">(</span><span class="n">dc</span><span class="p">,</span> <span class="nf">min</span><span class="p">(</span><span class="n">dc</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="sh">"</span><span class="s">k</span><span class="sh">"</span><span class="p">].</span><span class="n">shape</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">L0</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">+</span> <span class="n">n</span><span class="p">))</span>
+    <span class="k">if</span> <span class="n">dc</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="sh">"</span><span class="s">k</span><span class="sh">"</span><span class="p">].</span><span class="n">shape</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">L0</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">+</span> <span class="n">n</span><span class="p">:</span>                       <span class="c1"># all K accepted: draft never saw the last one
+</span>        <span class="nf">draft</span><span class="p">(</span><span class="n">prop</span><span class="p">[:,</span> <span class="o">-</span><span class="mi">1</span><span class="p">:],</span> <span class="n">caches</span><span class="o">=</span><span class="n">dc</span><span class="p">)</span>
+    <span class="n">last</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="nf">tensor</span><span class="p">([[</span><span class="n">new</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]]],</span> <span class="n">device</span><span class="o">=</span><span class="n">DEVICE</span><span class="p">)</span>
+</code></pre></div></div>
+
+<p>gradient accumulation 은 손실을 누적 횟수로 나눠 backward 를 여러 번 하는 것이고, checkpointing 은 블록 호출을 <code class="language-plaintext highlighter-rouge">checkpoint()</code> 로 감싸는 것입니다.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="mi">4</span><span class="p">):</span>
+    <span class="n">_</span><span class="p">,</span> <span class="n">loss</span> <span class="o">=</span> <span class="nf">m</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="n">i</span> <span class="o">*</span> <span class="mi">16</span><span class="p">:(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="mi">16</span><span class="p">],</span> <span class="n">y</span><span class="p">[</span><span class="n">i</span> <span class="o">*</span> <span class="mi">16</span><span class="p">:(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="mi">16</span><span class="p">])</span>
+    <span class="p">(</span><span class="n">loss</span> <span class="o">/</span> <span class="mi">4</span><span class="p">).</span><span class="nf">backward</span><span class="p">()</span>                                         <span class="c1"># divide so the sum equals the mean
+</span>
+<span class="c1"># GPT.forward
+</span><span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">blk</span> <span class="ow">in</span> <span class="nf">enumerate</span><span class="p">(</span><span class="n">self</span><span class="p">.</span><span class="n">blocks</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">self</span><span class="p">.</span><span class="n">grad_ckpt</span> <span class="ow">and</span> <span class="n">self</span><span class="p">.</span><span class="n">training</span> <span class="ow">and</span> <span class="n">caches</span> <span class="ow">is</span> <span class="bp">None</span><span class="p">:</span>
+        <span class="n">x</span> <span class="o">=</span> <span class="nf">checkpoint</span><span class="p">(</span><span class="n">blk</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">use_reentrant</span><span class="o">=</span><span class="bp">False</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">x</span> <span class="o">=</span> <span class="nf">blk</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="bp">None</span> <span class="k">if</span> <span class="n">caches</span> <span class="ow">is</span> <span class="bp">None</span> <span class="k">else</span> <span class="n">caches</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
+</code></pre></div></div>
+
+<h2 id="출력">출력</h2>
+
+<p><img src="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/07_perf.png" alt="perf" /></p>
+
+<h3 id="a-학습-처리량-114m-모델-문맥-256">A. 학습 처리량 (11.4M 모델, 문맥 256)</h3>
+
+<table>
+  <thead>
+    <tr>
+      <th>배치</th>
+      <th>fp32 tok/s</th>
+      <th>bf16 tok/s</th>
+      <th>bf16 / fp32</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>8</td>
+      <td>25,478</td>
+      <td>39,608</td>
+      <td>1.55×</td>
+    </tr>
+    <tr>
+      <td>16</td>
+      <td>26,964</td>
+      <td>42,596</td>
+      <td>1.58×</td>
+    </tr>
+    <tr>
+      <td>32</td>
+      <td>27,202</td>
+      <td>42,414</td>
+      <td>1.56×</td>
+    </tr>
+    <tr>
+      <td>64</td>
+      <td>27,014</td>
+      <td>43,430</td>
+      <td>1.61×</td>
+    </tr>
+  </tbody>
+</table>
+
+<ul>
+  <li><strong>bf16</strong>: 행렬곱을 16비트로 하면 같은 하드웨어에서 계산량·메모리 이동이 줄어듭니다. 이 맥에서 4096×4096 행렬곱은 fp32 3.0 TFLOPS, bf16 8.8 TFLOPS 였습니다. 모델 전체로는 1.6배에 그쳤습니다. 행렬곱이 아닌 연산(LayerNorm, softmax, optimizer 갱신)이 빨라지지 않는 부분이 남기 때문으로 보입니다(해석, 연산별로 재지는 않았습니다).</li>
+  <li><strong>배치 크기</strong>: 배치 16 이후로는 처리량이 거의 그대로입니다. GPU 가 이미 꽉 찼다는 뜻입니다. 더 큰 배치가 필요하면(학습 안정성 등) 메모리를 늘리는 대신 <strong>gradient accumulation</strong>(작은 배치 여러 번의 기울기를 더한 뒤 한 번 업데이트)을 씁니다.</li>
+</ul>
+
+<h3 id="b-kv-cache">B. KV cache</h3>
+
+<table>
+  <thead>
+    <tr>
+      <th> </th>
+      <th>처리량</th>
+      <th>토큰 1개당 시간 (처음 → 200번째)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>cache 없음</td>
+      <td>496 tok/s</td>
+      <td>1.35ms → 2.80ms (문장이 길어질수록 증가)</td>
+    </tr>
+    <tr>
+      <td>KV cache</td>
+      <td>1,024 tok/s</td>
+      <td>0.94ms → 1.02ms (거의 일정)</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>두 방식의 출력이 토큰 단위로 완전히 같음을 확인했습니다(<code class="language-plaintext highlighter-rouge">assert</code>).</p>
+
+<ul>
+  <li>cache 가 없으면 토큰 하나를 만들 때마다 앞의 모든 토큰에 대한 attention 의 K, V 를 다시 계산합니다. 길이 n 문장을 만드는 총 비용이 n² 에 비례합니다.</li>
+  <li>KV cache 는 이미 계산한 K, V 를 저장해 두고 새 토큰의 것만 더합니다. 대가는 메모리입니다. 층 수 × 2 × 길이 × 차원 만큼 쌓이고, 긴 문맥 LLM 에서는 이것이 가중치보다 커지기도 합니다.</li>
+</ul>
+
+<h3 id="c-투기적-디코딩-target--1편-모델-draft--5편-증류-학생">C. 투기적 디코딩 (target = 1편 모델, draft = 5편 증류 학생)</h3>
+
+<table>
+  <thead>
+    <tr>
+      <th>방식</th>
+      <th>tok/s (중앙값)</th>
+      <th>draft 제안 수락률</th>
+      <th>target 호출 수</th>
+      <th>draft 호출 수</th>
+      <th>출력 동일</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>greedy (KV cache)</td>
+      <td><strong>1,203</strong></td>
+      <td>—</td>
+      <td>200</td>
+      <td>0</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>투기적 K=2</td>
+      <td>734</td>
+      <td>57%</td>
+      <td>94</td>
+      <td>188</td>
+      <td>✓</td>
+    </tr>
+    <tr>
+      <td>투기적 K=4</td>
+      <td>769</td>
+      <td>42%</td>
+      <td>76</td>
+      <td>304</td>
+      <td>✓</td>
+    </tr>
+    <tr>
+      <td>투기적 K=6</td>
+      <td>734</td>
+      <td>34%</td>
+      <td>68</td>
+      <td>408</td>
+      <td>✓</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>모델 하나만 돌렸을 때 토큰당 시간: target(11.4M) <strong>0.785ms</strong>, draft(0.66M) <strong>0.32ms</strong>.</p>
+
+<ul>
+  <li><strong>원리</strong>: draft 가 다음 K개 토큰을 싸게 추측합니다. target 은 그 K개를 <strong>한 번의 forward 로 동시에</strong> 검증합니다. 처음 틀린 곳까지 받아들이고, 그 자리는 target 의 답으로 채웁니다. greedy 에서는 결과가 target 혼자 만든 것과 수학적으로 같습니다. 실제로 세 K 모두 같았습니다.</li>
+  <li><strong>효과</strong>: target 호출이 200번에서 76번으로 줄었습니다(K=4).</li>
+  <li><strong>그런데 느려진 이유</strong>: draft 가 파라미터는 17배 작지만 토큰당 시간은 2.5배밖에 안 빠릅니다(0.32 vs 0.785ms, 실측). 즉 이 크기에서는 시간이 계산량에 비례하지 않습니다. 층마다 GPU 작업을 띄우는 고정 비용이 대부분인 것으로 해석됩니다. K=4 기준으로 계산하면 다음과 같습니다.
+    <ul>
+      <li>target 76번: 76 × 0.785 ≈ 60ms</li>
+      <li>draft 304번: 304 × 0.32 ≈ 97ms</li>
+      <li>수락 판정마다 GPU 결과를 CPU 로 가져오는 동기화 비용</li>
+      <li>합계가 greedy 의 약 166ms 를 넘습니다.</li>
+    </ul>
+  </li>
+  <li><strong>실제로 효과가 나는 조건</strong>: target 이 커서 토큰 하나 만드는 데 메모리 대역폭이 병목이고(예: 70B), draft 가 그보다 수십 배 싸며(예: 1B), 수락률이 높을 때입니다. <code class="language-plaintext highlighter-rouge">mlx_lm</code> 의 <code class="language-plaintext highlighter-rouge">stream_generate(..., draft_model=...)</code> 가 이 기능을 제공합니다.</li>
+</ul>
+
+<h3 id="d-메모리-줄이기-gradient-accumulation-과-gradient-checkpointing">D. 메모리 줄이기: gradient accumulation 과 gradient checkpointing</h3>
+
+<p>메모리 차이가 잘 보이도록 더 큰 모델(12층, 512차원, 문맥 256, 약 3,900만 파라미터)로 쟀습니다. 네 설정 모두 한 번 업데이트에 쓰는 배치는 64 입니다.</p>
+
+<p><img src="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/07b_memory.png" alt="memory" /></p>
+
+<table>
+  <thead>
+    <tr>
+      <th>설정</th>
+      <th>forward 직후 GPU 메모리</th>
+      <th>처리량</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>배치 64 한 번</td>
+      <td>7.31 GB</td>
+      <td>16,673 tok/s</td>
+    </tr>
+    <tr>
+      <td>배치 16 × 4번 누적</td>
+      <td>2.89 GB</td>
+      <td>16,601 tok/s</td>
+    </tr>
+    <tr>
+      <td>배치 64 + checkpointing</td>
+      <td>1.79 GB</td>
+      <td>12,374 tok/s</td>
+    </tr>
+    <tr>
+      <td>배치 16 × 4 + checkpointing</td>
+      <td>1.46 GB</td>
+      <td>12,173 tok/s</td>
+    </tr>
+  </tbody>
+</table>
+
+<ul>
+  <li><strong>gradient accumulation</strong>: 작은 배치 4개의 기울기를 더한 뒤(각 손실을 4로 나눠서) 한 번 업데이트합니다. 배치 64 한 번의 기울기와 비교하니 cosine 유사도 1.000000, 상대 오차 9.3e-7 로 <strong>수학적으로 같은 업데이트</strong>였습니다. 메모리는 2.5배 줄었고 처리량은 그대로였습니다. 이 모델에서는 배치 16 만으로도 GPU 가 이미 거의 꽉 차기 때문입니다(A 의 결과와 같습니다).</li>
+  <li><strong>gradient checkpointing</strong>: forward 때 블록마다 입력만 남기고 중간 활성값은 버렸다가, backward 때 다시 계산합니다. 메모리는 7.31 → 1.79 GB 로 4배 줄고, forward 를 한 번 더 하는 만큼 처리량이 26% 줄었습니다.</li>
+  <li>둘 다 <strong>모델 결과는 바꾸지 않고 메모리와 시간을 맞바꾸는</strong> 기법입니다. 큰 모델을 작은 GPU 에서 학습할 때 기본으로 켜는 이유입니다.</li>
+</ul>
+
+<h2 id="꼭-이해할-것">꼭 이해할 것</h2>
+
+<ol>
+  <li><strong>최적화는 병목을 알아야 합니다.</strong> 학습에서는 bf16 이 효과적이었고(계산이 병목이라는 해석과 맞습니다), 배치 1 생성에서는 KV cache 와 양자화(6편)가 효과적이었습니다. 투기적 디코딩은 이 크기에서 시간을 줄이지 못했습니다. 무엇이 병목인지는 이렇게 바꿔보며 재는 것이 가장 확실합니다.</li>
+  <li><strong>“출력이 같다”를 먼저 확인합니다.</strong> KV cache 와 투기적 디코딩은 정확도를 바꾸지 않는 최적화입니다. 그러니 출력 동일성 검사가 구현 정확성의 가장 좋은 테스트입니다.</li>
+  <li><strong>측정은 여러 번, 동기화 후에.</strong> 첫 측정에서 실수(타이머 블록에 다른 작업이 섞임)로 투기적 디코딩이 2.65배 빠르다는 잘못된 숫자가 나온 적이 있습니다. 5회 반복과 출력 검증으로 바로잡았습니다.</li>
+</ol>
+
+<h2 id="직접-해볼-실험">직접 해볼 실험</h2>
+
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">torch.compile(model)</code> 을 적용해 학습 처리량이 변하는지 보기 (MPS 지원 상태 확인 포함)</li>
+  <li>checkpointing 을 모든 블록이 아니라 절반 블록에만 적용해 메모리·속도의 중간 지점 찾기</li>
+  <li>6편의 SmolLM2-135M 4bit 를 draft 로, 더 큰 공개 모델(예: SmolLM2-1.7B-Instruct)을 target 으로 <code class="language-plaintext highlighter-rouge">mlx_lm</code> 투기적 디코딩을 돌려 속도 비교 (모델 다운로드 3GB 이상 필요)</li>
+</ul>
+
+<hr />
+
+<p><a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html">연재 개요</a> · 이전: <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-06-quantize.html">6 — 양자화</a> · 다음: <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-08-lora.html">8 — LoRA</a></p>]]></content><author><name></name></author><category term="ai" /><category term="llm" /><category term="llm" /><category term="performance" /><category term="kv-cache" /><category term="speculative-decoding" /><category term="gradient-checkpointing" /><summary type="html"><![CDATA[bf16 은 학습을 1.6배, KV cache 는 생성을 2배 빠르게 했고, 투기적 디코딩은 이 크기에서 오히려 0.6배로 느려졌으며, gradient checkpointing 은 메모리를 4배 줄였습니다.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/07_perf.png" /><media:content medium="image" url="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/07_perf.png" xmlns:media="http://search.yahoo.com/mrss/" /></entry><entry><title type="html">맥북에서 LLM 직접 학습하기 6 — 양자화: 가중치를 적은 비트로 저장하기</title><link href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-06-quantize.html" rel="alternate" type="text/html" title="맥북에서 LLM 직접 학습하기 6 — 양자화: 가중치를 적은 비트로 저장하기" /><published>2026-12-08T03:16:00+00:00</published><updated>2026-12-08T03:16:00+00:00</updated><id>https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-06-quantize</id><content type="html" xml:base="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-06-quantize.html"><![CDATA[<blockquote>
+  <p>이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 6편입니다. 전체 구성은 <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html">개요</a>에 있습니다.</p>
+</blockquote>
+
+<blockquote>
+  <p>직접 만든 모델에서 int8 은 크기를 절반(23.1 → 12.5MB)으로 줄이면서 손실이 전혀 없었습니다(perplexity 5.99 그대로). int4 는 <strong>32개씩 묶어 스케일을 따로 두면</strong>(group-32) 6.06 으로 거의 유지됐지만, 행렬 전체에 스케일 하나를 쓰면 6.47 로 나빠졌습니다. 공개 모델 SmolLM2-135M 을 MLX 로 4bit 양자화하면 크기 −71%, 생성 속도 ×1.9 가 됐고, perplexity 는 8.20 → 11.36 으로 꽤 나빠졌습니다.</p>
+</blockquote>
+
+<h2 id="이-단계에서-하는-일">이 단계에서 하는 일</h2>
+
+<pre><code class="language-mermaid">flowchart LR
+    W["fp16 가중치&lt;br/&gt;예#58; 0.0213#44; -0.0871#44; ..."] --&gt; S["스케일 계산&lt;br/&gt;그룹 최댓값 / 7"]
+    S --&gt; Q["반올림해서 정수로&lt;br/&gt;-8 ... 7 #40;int4#41;"]
+    Q --&gt; ST["저장#58; 정수 4bit #43; 그룹당 스케일 16bit"]
+    ST --&gt; D["추론 시 복원&lt;br/&gt;정수 #215; 스케일"]
+    D --&gt; E["오차 #61; 원래값 - 복원값"]
+</code></pre>
+
+<ul>
+  <li>6a 직접 구현: 1편 모델의 모든 Linear 가중치를 양자화했다가 바로 복원(“fake quant”)해서 품질 손실만 잽니다.</li>
+  <li>6b 실제 도구: <code class="language-plaintext highlighter-rouge">mlx_lm.convert</code> 로 <code class="language-plaintext highlighter-rouge">HuggingFaceTB/SmolLM2-135M-Instruct</code> 를 fp16 / 8bit / 4bit 로 변환해 크기·속도·품질을 측정합니다.</li>
+</ul>
+
+<h2 id="핵심-코드">핵심 코드</h2>
+
+<p>대칭 반올림 양자화 함수 하나로 세 방식(행렬 전체, 행마다, 그룹마다)을 모두 표현합니다. 차이는 스케일을 몇 개의 값마다 하나씩 두느냐뿐입니다.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">quantize</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="n">bits</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="bp">None</span><span class="p">,</span> <span class="n">per_channel</span><span class="o">=</span><span class="bp">False</span><span class="p">):</span>
+    <span class="sh">"""</span><span class="s">Symmetric round-to-nearest. Returns de-quantized weights.</span><span class="sh">"""</span>
+    <span class="n">qmax</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">**</span> <span class="p">(</span><span class="n">bits</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+    <span class="k">if</span> <span class="n">group</span><span class="p">:</span>
+        <span class="n">shp</span> <span class="o">=</span> <span class="n">w</span><span class="p">.</span><span class="n">shape</span>
+        <span class="n">g</span> <span class="o">=</span> <span class="n">w</span><span class="p">.</span><span class="nf">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">group</span><span class="p">)</span>
+        <span class="n">scale</span> <span class="o">=</span> <span class="n">g</span><span class="p">.</span><span class="nf">abs</span><span class="p">().</span><span class="nf">amax</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdim</span><span class="o">=</span><span class="bp">True</span><span class="p">).</span><span class="nf">clamp</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">)</span> <span class="o">/</span> <span class="n">qmax</span>
+        <span class="nf">return </span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="nf">clamp</span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="nf">round</span><span class="p">(</span><span class="n">g</span> <span class="o">/</span> <span class="n">scale</span><span class="p">),</span> <span class="o">-</span><span class="n">qmax</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">qmax</span><span class="p">)</span> <span class="o">*</span> <span class="n">scale</span><span class="p">).</span><span class="nf">reshape</span><span class="p">(</span><span class="n">shp</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">per_channel</span><span class="p">:</span>
+        <span class="n">scale</span> <span class="o">=</span> <span class="n">w</span><span class="p">.</span><span class="nf">abs</span><span class="p">().</span><span class="nf">amax</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdim</span><span class="o">=</span><span class="bp">True</span><span class="p">).</span><span class="nf">clamp</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">)</span> <span class="o">/</span> <span class="n">qmax</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">scale</span> <span class="o">=</span> <span class="n">w</span><span class="p">.</span><span class="nf">abs</span><span class="p">().</span><span class="nf">max</span><span class="p">().</span><span class="nf">clamp</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">)</span> <span class="o">/</span> <span class="n">qmax</span>
+    <span class="k">return</span> <span class="n">torch</span><span class="p">.</span><span class="nf">clamp</span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="nf">round</span><span class="p">(</span><span class="n">w</span> <span class="o">/</span> <span class="n">scale</span><span class="p">),</span> <span class="o">-</span><span class="n">qmax</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">qmax</span><span class="p">)</span> <span class="o">*</span> <span class="n">scale</span>
+</code></pre></div></div>
+
+<p>MLX 쪽은 한 줄입니다.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nf">convert</span><span class="p">(</span><span class="sh">"</span><span class="s">HuggingFaceTB/SmolLM2-135M-Instruct</span><span class="sh">"</span><span class="p">,</span> <span class="n">mlx_path</span><span class="o">=</span><span class="n">path</span><span class="p">,</span> <span class="n">quantize</span><span class="o">=</span><span class="bp">True</span><span class="p">,</span> <span class="n">q_bits</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">q_group_size</span><span class="o">=</span><span class="mi">64</span><span class="p">)</span>
+</code></pre></div></div>
+
+<h2 id="6a-직접-구현한-양자화-114m-모델">6a. 직접 구현한 양자화 (11.4M 모델)</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>방식</th>
+      <th>크기</th>
+      <th>검증 perplexity</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>fp16 (기준)</td>
+      <td>23.06 MB</td>
+      <td>5.99</td>
+    </tr>
+    <tr>
+      <td>int8 행(채널)마다 스케일</td>
+      <td>12.49 MB</td>
+      <td><strong>5.99</strong></td>
+    </tr>
+    <tr>
+      <td>int4 행렬 전체에 스케일 1개</td>
+      <td>7.14 MB</td>
+      <td>6.47</td>
+    </tr>
+    <tr>
+      <td>int4 32개 그룹마다 스케일</td>
+      <td>7.80 MB</td>
+      <td><strong>6.06</strong></td>
+    </tr>
+    <tr>
+      <td>int3 32개 그룹마다 스케일</td>
+      <td>6.48 MB</td>
+      <td>6.39</td>
+    </tr>
+    <tr>
+      <td>int2 32개 그룹마다 스케일</td>
+      <td>5.15 MB</td>
+      <td>18.20</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>(임베딩 행렬은 fp16 으로 남겨서, 크기가 비트 수에 정확히 비례하지는 않습니다.)</p>
+
+<p><img src="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/06_quant_weights.png" alt="weights" /></p>
+
+<ul>
+  <li><strong>왼쪽</strong>: MLP 행렬 하나의 가중치 분포. 대부분 0 근처에 몰려 있습니다. 주황 선이 “행렬 전체 스케일” int4 의 16개 눈금입니다. 극단값 하나가 스케일을 정하기 때문에 눈금이 넓게 퍼지고, 정작 가중치가 몰린 0 근처에는 눈금이 몇 개 없습니다.</li>
+  <li><strong>오른쪽</strong>: 한 행의 가중치 64개를 반올림한 결과. 그룹별 스케일(파랑)은 원래 값(회색)을 잘 따라가고, 전체 스케일(주황)은 여러 값이 0 으로 뭉개집니다.</li>
+</ul>
+
+<p><img src="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/06_quant_tradeoff.png" alt="tradeoff" /></p>
+
+<p>파랑은 그룹·기준 방식, 주황은 그룹 없이 스케일을 쓰는 방식입니다. int4 group-32 는 그룹마다 스케일을 저장하는 비용으로 0.66MB 가 늘지만 품질은 거의 그대로입니다. GGUF 의 Q4 계열, MLX 의 q4, GPTQ/AWQ 모두 이 그룹 방식을 씁니다. int2 에서는 무너집니다.</p>
+
+<h2 id="6b-실제-모델-smollm2-135m-instruct--mlx">6b. 실제 모델: SmolLM2-135M-Instruct + MLX</h2>
+
+<p><img src="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/06_mlx.png" alt="mlx" /></p>
+
+<table>
+  <thead>
+    <tr>
+      <th>변형</th>
+      <th>디스크</th>
+      <th>최대 메모리</th>
+      <th>생성 속도</th>
+      <th>prefill 속도</th>
+      <th>perplexity</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>fp16</td>
+      <td>272.6 MB</td>
+      <td>608 MB</td>
+      <td>367 tok/s</td>
+      <td>4,560 tok/s</td>
+      <td>8.20</td>
+    </tr>
+    <tr>
+      <td>8bit (group 64)</td>
+      <td>146.6 MB</td>
+      <td>457 MB</td>
+      <td>480 tok/s</td>
+      <td>3,496 tok/s</td>
+      <td>8.17</td>
+    </tr>
+    <tr>
+      <td>4bit (group 64)</td>
+      <td>79.4 MB</td>
+      <td>391 MB</td>
+      <td><strong>682 tok/s</strong></td>
+      <td>3,678 tok/s</td>
+      <td>11.36</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>질문 <code class="language-plaintext highlighter-rouge">What is the capital of France? Answer in one sentence.</code> 에 세 변형 모두 <code class="language-plaintext highlighter-rouge">The capital of France is Paris.</code> 라고 답했습니다.</p>
+
+<p>(속도는 200토큰 생성 3회의 중앙값입니다. perplexity 는 TinyStories 마지막 2만 글자로 쟀습니다. 최대 메모리는 생성과 perplexity 계산 중 가장 높았던 값입니다.)</p>
+
+<h2 id="읽는-법">읽는 법</h2>
+
+<ol>
+  <li><strong>생성(decode)은 빨라지고 prefill 은 약간 느려졌습니다(실측).</strong> 일반적인 설명은 이렇습니다(이 실습에서 따로 검증하지는 않았습니다). 배치 1 생성은 토큰마다 가중치 전체를 메모리에서 읽어야 해서 읽기 속도가 병목이고, 가중치가 작아지면 그만큼 빨라집니다. prefill(프롬프트를 한꺼번에 처리)은 계산이 병목이라, 정수를 실수로 되돌리는 계산이 더해지는 만큼 느려집니다.</li>
+  <li><strong>작은 모델일수록 양자화에 약합니다.</strong> 135M 모델은 4bit 에서 perplexity 가 39% 나빠졌습니다. 7B 이상 모델은 4bit 에서도 손실이 훨씬 작다고 알려져 있습니다(이 실습에서는 재보지 않았습니다). 작은 모델일수록 파라미터 하나하나에 실린 정보가 많아서 반올림 오차의 영향이 크다고 설명됩니다.</li>
+  <li><strong>간단한 질문의 정답만으로는 품질 손실이 안 보입니다.</strong> 세 변형이 같은 답을 했지만 perplexity 는 확실히 다릅니다. 양자화 평가는 정량 지표로 해야 합니다.</li>
+  <li><strong>이번 실습은 “학습 후 양자화”(PTQ) 입니다.</strong> 학습 중에 양자화 오차를 미리 겪게 하는 QAT, 활성값 분포를 보고 보정하는 GPTQ/AWQ 같은 방법은 같은 비트에서 품질을 더 지킵니다.</li>
+</ol>
+
+<h2 id="직접-해볼-실험">직접 해볼 실험</h2>
+
+<ul>
+  <li>그룹 크기를 128, 8 로 바꿔 크기·품질 변화 보기</li>
+  <li>MLX 변환에서 <code class="language-plaintext highlighter-rouge">q_group_size=32</code> 를 써서 4bit perplexity 가 얼마나 회복되는지 보기</li>
+  <li>3편의 RL 모델을 int4 로 양자화한 뒤 덧셈 정답률이 유지되는지 보기 (정확한 계산 능력이 먼저 깨지는지)</li>
+</ul>
+
+<hr />
+
+<p><a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html">연재 개요</a> · 이전: <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-05-distill.html">5 — 증류</a> · 다음: <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-07-perf.html">7 — 성능 튜닝</a></p>]]></content><author><name></name></author><category term="ai" /><category term="llm" /><category term="llm" /><category term="quantization" /><category term="int4" /><category term="mlx" /><category term="machine-learning" /><summary type="html"><![CDATA[직접 구현한 양자화에서 int8 은 손실 없이 크기를 절반으로, int4 는 그룹 스케일로 품질을 지켰고, MLX 4bit 로 SmolLM2-135M 의 생성 속도가 1.9배가 됐습니다.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/06_quant_tradeoff.png" /><media:content medium="image" url="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/06_quant_tradeoff.png" xmlns:media="http://search.yahoo.com/mrss/" /></entry><entry><title type="html">맥북에서 LLM 직접 학습하기 5 — 증류: 큰 모델의 확률 분포로 작은 모델 가르치기</title><link href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-05-distill.html" rel="alternate" type="text/html" title="맥북에서 LLM 직접 학습하기 5 — 증류: 큰 모델의 확률 분포로 작은 모델 가르치기" /><published>2026-12-08T03:15:00+00:00</published><updated>2026-12-08T03:15:00+00:00</updated><id>https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-05-distill</id><content type="html" xml:base="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-05-distill.html"><![CDATA[<blockquote>
+  <p>이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 5편입니다. 전체 구성은 <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html">개요</a>에 있습니다.</p>
+</blockquote>
+
+<blockquote>
+  <p>66만 파라미터 학생 모델 두 개를 같은 데이터·같은 시드로 1500스텝 학습했습니다. 정답 토큰만 본 학생은 검증 손실 2.487, 선생 모델(1143만)의 확률 분포까지 본 학생은 <strong>2.376</strong> 이었습니다. 증류한 학생은 1100스텝 만에 일반 학생의 1500스텝 성적을 넘었습니다. 대신 매 스텝 선생 모델도 돌려야 해서 시간은 2.3배 걸렸습니다. 선생이 <strong>쓴 글</strong>로 가르치는 시퀀스 증류는 같은 양의 실제 글보다 나빴습니다(2.604 vs 2.515). 선생이 쓴 글의 오류까지 배웠기 때문입니다.</p>
+</blockquote>
+
+<h2 id="이-단계에서-하는-일">이 단계에서 하는 일</h2>
+
+<pre><code class="language-mermaid">flowchart LR
+    X["같은 입력 배치"] --&gt; T["선생 #40;1편 모델#41;&lt;br/&gt;11.4M#44; 고정"]
+    X --&gt; S["학생&lt;br/&gt;2층 128차원#44; 0.66M"]
+    T --&gt; P["선생의 확률 분포&lt;br/&gt;soft label#44; T#61;2"]
+    X --&gt; Y["실제 다음 토큰&lt;br/&gt;hard label"]
+    S --&gt; L["손실 #61; 0.5 #215; CE#40;학생#44; 정답#41;&lt;br/&gt;#43; 0.5 #215; T#178; #215; KL#40;선생 #8214; 학생#41;"]
+    P --&gt; L
+    Y --&gt; L
+</code></pre>
+
+<ul>
+  <li>비교군: 같은 구조·초기값·배치로 CE 만 쓴 학생 vs 증류 학생</li>
+</ul>
+
+<h2 id="핵심-코드">핵심 코드</h2>
+
+<p>logit 증류의 손실입니다. 학생의 일반 CE 에, 온도 T 로 부드럽게 만든 선생·학생 분포 사이의 KL 을 섞습니다.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="nf">get_batch</span><span class="p">(</span><span class="n">train</span><span class="p">,</span> <span class="n">args</span><span class="p">.</span><span class="n">batch</span><span class="p">,</span> <span class="mi">256</span><span class="p">,</span> <span class="n">gen</span><span class="p">)</span>
+<span class="k">with</span> <span class="n">torch</span><span class="p">.</span><span class="nf">autocast</span><span class="p">(</span><span class="n">DEVICE</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">torch</span><span class="p">.</span><span class="n">bfloat16</span><span class="p">):</span>
+    <span class="n">s_logits</span><span class="p">,</span> <span class="n">ce</span> <span class="o">=</span> <span class="nf">student</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">mode</span> <span class="o">==</span> <span class="sh">"</span><span class="s">distill</span><span class="sh">"</span><span class="p">:</span>
+        <span class="k">with</span> <span class="n">torch</span><span class="p">.</span><span class="nf">no_grad</span><span class="p">():</span>
+            <span class="n">t_logits</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="nf">teacher</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+        <span class="n">kd</span> <span class="o">=</span> <span class="n">F</span><span class="p">.</span><span class="nf">kl_div</span><span class="p">(</span><span class="n">F</span><span class="p">.</span><span class="nf">log_softmax</span><span class="p">(</span><span class="n">s_logits</span><span class="p">.</span><span class="nf">float</span><span class="p">()</span> <span class="o">/</span> <span class="n">args</span><span class="p">.</span><span class="n">T</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">),</span>
+                      <span class="n">F</span><span class="p">.</span><span class="nf">log_softmax</span><span class="p">(</span><span class="n">t_logits</span><span class="p">.</span><span class="nf">float</span><span class="p">()</span> <span class="o">/</span> <span class="n">args</span><span class="p">.</span><span class="n">T</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">),</span>
+                      <span class="n">log_target</span><span class="o">=</span><span class="bp">True</span><span class="p">,</span> <span class="n">reduction</span><span class="o">=</span><span class="sh">"</span><span class="s">batchmean</span><span class="sh">"</span><span class="p">)</span> <span class="o">/</span> <span class="n">x</span><span class="p">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">args</span><span class="p">.</span><span class="n">T</span> <span class="o">**</span> <span class="mi">2</span>
+        <span class="n">loss</span> <span class="o">=</span> <span class="n">args</span><span class="p">.</span><span class="n">alpha</span> <span class="o">*</span> <span class="n">ce</span> <span class="o">+</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">args</span><span class="p">.</span><span class="n">alpha</span><span class="p">)</span> <span class="o">*</span> <span class="n">kd</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">loss</span> <span class="o">=</span> <span class="n">ce</span>
+</code></pre></div></div>
+
+<p>시퀀스 증류(5b)에서는 선생이 실제 이야기의 첫 3토큰을 받아 이야기를 이어 쓰고, 그 글을 그대로 학습 데이터로 씁니다.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">args</span><span class="p">.</span><span class="n">stories</span><span class="p">,</span> <span class="n">B</span><span class="p">):</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="nf">stack</span><span class="p">([</span><span class="n">train</span><span class="p">[</span><span class="n">starts</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">:</span> <span class="n">starts</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">+</span> <span class="mi">4</span><span class="p">]</span> <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">pick</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span> <span class="o">+</span> <span class="n">B</span><span class="p">]]).</span><span class="nf">to</span><span class="p">(</span><span class="n">DEVICE</span><span class="p">)</span>
+    <span class="n">out</span> <span class="o">=</span> <span class="nf">generate</span><span class="p">(</span><span class="n">teacher</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="mi">220</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">stop_id</span><span class="o">=</span><span class="n">EOT</span><span class="p">).</span><span class="nf">tolist</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">out</span><span class="p">:</span>
+        <span class="n">row</span> <span class="o">=</span> <span class="n">row</span><span class="p">[:</span> <span class="n">row</span><span class="p">.</span><span class="nf">index</span><span class="p">(</span><span class="n">EOT</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">EOT</span> <span class="ow">in</span> <span class="n">row</span> <span class="k">else</span> <span class="n">row</span> <span class="o">+</span> <span class="p">[</span><span class="n">EOT</span><span class="p">]</span>
+        <span class="n">corpus</span> <span class="o">+=</span> <span class="n">row</span>
+<span class="n">synth</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="nf">tensor</span><span class="p">(</span><span class="n">corpus</span><span class="p">)</span>
+<span class="n">real</span> <span class="o">=</span> <span class="n">train</span><span class="p">[:</span> <span class="nf">len</span><span class="p">(</span><span class="n">synth</span><span class="p">)]</span>                                          <span class="c1"># same number of real tokens
+</span></code></pre></div></div>
+
+<h2 id="입력-soft-label-은-무엇을-더-알려주나">입력: soft label 은 무엇을 더 알려주나</h2>
+
+<p>문맥 <code class="language-plaintext highlighter-rouge">Once upon a time, there was a little</code> 다음 토큰에 대한 선생의 확률:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>다음 토큰</th>
+      <th>T=1 (원래 확률)</th>
+      <th>T=2 (부드럽게)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">␣girl</code></td>
+      <td>0.329</td>
+      <td>0.054</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">␣boy</code></td>
+      <td>0.316</td>
+      <td>0.053</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">␣dog</code></td>
+      <td>0.046</td>
+      <td>0.020</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">␣bird</code></td>
+      <td>0.034</td>
+      <td>0.017</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">␣fish</code></td>
+      <td>0.023</td>
+      <td>0.014</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">␣cat</code></td>
+      <td>0.017</td>
+      <td>0.012</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">␣bunny</code></td>
+      <td>0.016</td>
+      <td>0.012</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">␣bug</code></td>
+      <td>0.013</td>
+      <td>0.011</td>
+    </tr>
+  </tbody>
+</table>
+
+<ul>
+  <li>학습 데이터의 정답(hard label)은 이 자리에서 <code class="language-plaintext highlighter-rouge">girl</code> 하나뿐입니다. 선생의 분포는 “boy 도 거의 같은 정도로 맞고, dog·bird 도 가능하다”까지 알려줍니다. 토큰 하나당 학생이 받는 정보가 훨씬 많습니다.</li>
+  <li>온도 T 로 나누면 분포가 평평해져 작은 확률들의 상대 관계(dog &gt; bird &gt; fish)가 더 잘 전달됩니다. 손실에 T² 를 곱하는 이유는 온도로 작아진 기울기 크기를 되돌리기 위해서입니다.</li>
+</ul>
+
+<h2 id="출력">출력</h2>
+
+<p><img src="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/05_distill.png" alt="distill" /></p>
+
+<table>
+  <thead>
+    <tr>
+      <th>스텝</th>
+      <th>일반 학생 val CE</th>
+      <th>증류 학생 val CE</th>
+      <th>차이</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>100</td>
+      <td>4.111</td>
+      <td>4.165</td>
+      <td>−0.05 (초기엔 오히려 느림)</td>
+    </tr>
+    <tr>
+      <td>500</td>
+      <td>2.968</td>
+      <td>2.900</td>
+      <td>+0.07</td>
+    </tr>
+    <tr>
+      <td>1000</td>
+      <td>2.610</td>
+      <td>2.496</td>
+      <td>+0.11</td>
+    </tr>
+    <tr>
+      <td>1500</td>
+      <td>2.487</td>
+      <td><strong>2.376</strong></td>
+      <td>+0.11</td>
+    </tr>
+    <tr>
+      <td>선생</td>
+      <td>1.799</td>
+      <td> </td>
+      <td> </td>
+    </tr>
+  </tbody>
+</table>
+
+<p>소요 시간: 일반 54초, 증류 122초 (선생 forward 추가).</p>
+
+<p>같은 프롬프트 “Once upon a time” 생성 결과:</p>
+
+<ul>
+  <li>선생: <code class="language-plaintext highlighter-rouge">Once upon a time, in a small house, there lived a little girl named Lily. Lily loved to play with her toy bunny. ...</code></li>
+  <li>일반 학생: <code class="language-plaintext highlighter-rouge">Once upon a time, in a small house, there lived a little girl named Lily. She loved to play with her toy bunny and help her. ...</code></li>
+  <li>증류 학생: <code class="language-plaintext highlighter-rouge">Once upon a time, in a small house, there lived a little girl named Lily. Lily loved to play with her toy cart in the park. ...</code></li>
+</ul>
+
+<p>0.66M 짜리 모델도 문법적인 문장을 만듭니다. 문장 단위로는 차이가 잘 안 보여서, 손실 곡선이 더 정확한 비교입니다.</p>
+
+<h2 id="5b-시퀀스-증류-선생이-쓴-글로-가르치기">5b. 시퀀스 증류: 선생이 “쓴 글”로 가르치기</h2>
+
+<p>선생(1편 모델)이 실제 이야기의 첫 3토큰을 받아 이야기 12,000편(2,016,095토큰)을 이어 썼습니다(temperature 1, 3분). 같은 학생 구조·스텝·배치로, 같은 양(2.0M 토큰)의 실제 이야기와 비교했습니다. 평가는 둘 다 <strong>실제 이야기</strong> 검증 세트입니다.</p>
+
+<p><img src="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/05b_seq_distill.png" alt="seq distill" /></p>
+
+<table>
+  <thead>
+    <tr>
+      <th>학생이 본 데이터</th>
+      <th>1500스텝 후 val CE (실제 텍스트 기준)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>실제 이야기 2.0M 토큰</td>
+      <td>2.515</td>
+    </tr>
+    <tr>
+      <td>선생이 쓴 이야기 2.0M 토큰</td>
+      <td>2.604</td>
+    </tr>
+    <tr>
+      <td>(참고) 실제 이야기 5.8M + 선생 확률 분포 (위의 logit 증류)</td>
+      <td>2.376</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>선생이 쓴 글의 예: <code class="language-plaintext highlighter-rouge">Once upon a time, there was a pale boy named Tim. He loved to play with his teddy bear and sister. ... Tim's sister, Sue, saw him lemon and said, ...</code></p>
+
+<ul>
+  <li><strong>이 실험에서는 선생이 쓴 글이 실제 글보다 나빴습니다.</strong> 선생의 검증 loss 가 1.80 이라 선생이 쓴 글에는 <code class="language-plaintext highlighter-rouge">saw him lemon</code> 같은 오류가 섞여 있고, 학생은 그 오류까지 배웁니다. 시퀀스 증류의 품질 상한은 선생이 만든 데이터의 품질입니다.</li>
+  <li>그래서 실전에서는 <strong>선생이 학생보다 훨씬 크고</strong>, 정답을 검증하거나 걸러낸 데이터만 씁니다. 공개 모델로 한 <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-11-public-models.html">11편</a>에서는 정답만 골라 쓰자 학생이 선생보다 높은 정답률을 냈습니다.</li>
+  <li>실제 데이터가 충분하면 실제 데이터가 낫고, 실제 데이터가 없거나(예: 추론 과정, 특정 형식의 답변) 비쌀 때 시퀀스 증류가 의미가 있습니다.</li>
+</ul>
+
+<h2 id="꼭-이해할-것">꼭 이해할 것</h2>
+
+<ol>
+  <li><strong>증류는 “답”이 아니라 “답에 대한 확신의 모양”을 옮깁니다.</strong> 그래서 같은 데이터로 더 많이 배웁니다.</li>
+  <li><strong>크기 격차는 남습니다.</strong> 증류 학생(2.376)도 선생(1.799)에는 한참 못 미칩니다. 용량이 17배 작으면 담을 수 있는 것에 한계가 있습니다.</li>
+  <li><strong>스텝 효율과 시간 효율은 다릅니다.</strong> 스텝당 학습량은 늘지만 선생 계산 비용이 붙습니다. 실제로는 선생 출력을 미리 저장해 두거나, 선생이 크고 비쌀수록 아래의 다른 방식을 씁니다.</li>
+  <li><strong>LLM 업계의 증류 두 가지</strong>:
+    <ul>
+      <li><strong>logit 증류</strong> (이 실습): 선생의 토큰별 확률을 맞춥니다. 같은 토크나이저가 필요합니다. Gemma 2, Llama 3.2 1B/3B 등에 쓰였습니다.</li>
+      <li><strong>시퀀스 증류</strong>: 큰 모델이 생성한 답변 텍스트로 작은 모델을 SFT 합니다. 토크나이저가 달라도 되고 API 출력만 있으면 됩니다. DeepSeek-R1-Distill 모델이 이 방식입니다.</li>
+    </ul>
+  </li>
+</ol>
+
+<h2 id="직접-해볼-실험">직접 해볼 실험</h2>
+
+<ul>
+  <li>온도 T 를 1 과 4 로 바꿔 비교: 온도가 결과에 주는 영향</li>
+  <li>선생 분포만 학습(alpha 0) vs 정답만 학습(alpha 1, 일반 학생과 동일)</li>
+  <li>시퀀스 증류에서 선생 샘플링 온도를 0.7 로 낮추면(오류가 줄고 다양성도 줄어듦) 학생 결과가 어떻게 바뀌는지 보기</li>
+</ul>
+
+<hr />
+
+<p><a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html">연재 개요</a> · 이전: <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-04-eval.html">4 — 평가</a> · 다음: <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-06-quantize.html">6 — 양자화</a></p>]]></content><author><name></name></author><category term="ai" /><category term="llm" /><category term="llm" /><category term="distillation" /><category term="knowledge-distillation" /><category term="pytorch" /><category term="machine-learning" /><summary type="html"><![CDATA[선생 모델의 확률 분포로 배운 66만 파라미터 학생은 정답만 본 학생보다 검증 손실이 0.11 낮았고, 선생이 쓴 글로 배운 시퀀스 증류는 같은 양의 실제 글보다 나빴습니다.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/05_distill.png" /><media:content medium="image" url="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/05_distill.png" xmlns:media="http://search.yahoo.com/mrss/" /></entry><entry><title type="html">맥북에서 LLM 직접 학습하기 4 — 평가: 단계마다 무엇을 얻고 무엇을 잃었나</title><link href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-04-eval.html" rel="alternate" type="text/html" title="맥북에서 LLM 직접 학습하기 4 — 평가: 단계마다 무엇을 얻고 무엇을 잃었나" /><published>2026-12-08T03:14:00+00:00</published><updated>2026-12-08T03:14:00+00:00</updated><id>https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-04-eval</id><content type="html" xml:base="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-04-eval.html"><![CDATA[<blockquote>
+  <p>이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 4편입니다. 전체 구성은 <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html">개요</a>에 있습니다.</p>
+</blockquote>
+
+<blockquote>
+  <p>세 체크포인트(사전학습 → SFT → RL)를 같은 잣대로 쟀습니다. 덧셈 정답률은 0% → 36.2% → 54.4% 로 올랐습니다. 반대로 이야기 perplexity 는 5.99 → 7.22 → 7.26 으로 <strong>나빠졌습니다</strong>. 새 능력을 얻는 대신 원래 능력 일부를 잃는 “망각”이 숫자로 보입니다.</p>
+</blockquote>
+
+<h2 id="이-단계에서-하는-일">이 단계에서 하는 일</h2>
+
+<pre><code class="language-mermaid">flowchart LR
+    A["1편 사전학습 모델"] --&gt; E["같은 평가 세트"]
+    B["2편 SFT 모델"] --&gt; E
+    C["3편 RL 모델"] --&gt; E
+    E --&gt; F["언어 능력&lt;br/&gt;TinyStories 검증 perplexity"]
+    E --&gt; G["과제 능력&lt;br/&gt;처음 보는 덧셈 500문제 정답률"]
+    E --&gt; H["행동&lt;br/&gt;같은 프롬프트에 대한 출력"]
+</code></pre>
+
+<h2 id="핵심-코드">핵심 코드</h2>
+
+<p>시험 문제는 학습 전에 고정된 시드로 따로 떼어 두고, 모든 체크포인트를 같은 문제로 greedy 채점합니다.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">addition_split</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">n_test</span><span class="o">=</span><span class="mi">500</span><span class="p">):</span>
+    <span class="n">pairs</span> <span class="o">=</span> <span class="p">[(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="mi">100</span><span class="p">)</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="mi">100</span><span class="p">)]</span>
+    <span class="n">g</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="nc">Generator</span><span class="p">().</span><span class="nf">manual_seed</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+    <span class="n">perm</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="nf">randperm</span><span class="p">(</span><span class="nf">len</span><span class="p">(</span><span class="n">pairs</span><span class="p">),</span> <span class="n">generator</span><span class="o">=</span><span class="n">g</span><span class="p">).</span><span class="nf">tolist</span><span class="p">()</span>
+    <span class="n">test</span> <span class="o">=</span> <span class="p">[</span><span class="n">pairs</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">perm</span><span class="p">[:</span><span class="n">n_test</span><span class="p">]]</span>       <span class="c1"># 학습에 절대 쓰지 않는 500문제
+</span>    <span class="n">train</span> <span class="o">=</span> <span class="p">[</span><span class="n">pairs</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">perm</span><span class="p">[</span><span class="n">n_test</span><span class="p">:]]</span>
+    <span class="k">return</span> <span class="n">train</span><span class="p">,</span> <span class="n">test</span>
+
+<span class="k">def</span> <span class="nf">addition_accuracy</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">tok</span><span class="p">,</span> <span class="n">pairs</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mf">0.0</span><span class="p">):</span>
+    <span class="n">end</span> <span class="o">=</span> <span class="n">tok</span><span class="p">.</span><span class="n">special_to_id</span><span class="p">[</span><span class="sh">"</span><span class="s">&lt;|end|&gt;</span><span class="sh">"</span><span class="p">]</span>
+    <span class="n">groups</span> <span class="o">=</span> <span class="nf">defaultdict</span><span class="p">(</span><span class="nb">list</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">:</span>
+        <span class="n">ids</span> <span class="o">=</span> <span class="n">tok</span><span class="p">.</span><span class="nf">encode</span><span class="p">(</span><span class="nf">addition_prompt</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">))</span>
+        <span class="n">groups</span><span class="p">[</span><span class="nf">len</span><span class="p">(</span><span class="n">ids</span><span class="p">)].</span><span class="nf">append</span><span class="p">((</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">ids</span><span class="p">))</span>         <span class="c1"># 길이가 같은 프롬프트끼리 배치
+</span>    <span class="n">correct</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">items</span> <span class="ow">in</span> <span class="n">groups</span><span class="p">.</span><span class="nf">items</span><span class="p">():</span>
+        <span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="nf">tensor</span><span class="p">([</span><span class="n">it</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="k">for</span> <span class="n">it</span> <span class="ow">in</span> <span class="n">items</span><span class="p">],</span> <span class="n">device</span><span class="o">=</span><span class="n">DEVICE</span><span class="p">)</span>
+        <span class="n">out</span> <span class="o">=</span> <span class="nf">generate</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="n">temperature</span><span class="p">,</span> <span class="n">stop_id</span><span class="o">=</span><span class="n">end</span><span class="p">)</span>
+        <span class="nf">for </span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">ids</span><span class="p">),</span> <span class="n">row</span> <span class="ow">in</span> <span class="nf">zip</span><span class="p">(</span><span class="n">items</span><span class="p">,</span> <span class="n">out</span><span class="p">.</span><span class="nf">tolist</span><span class="p">()):</span>
+            <span class="n">ans</span> <span class="o">=</span> <span class="n">tok</span><span class="p">.</span><span class="nf">decode</span><span class="p">([</span><span class="n">t</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">row</span><span class="p">[</span><span class="nf">len</span><span class="p">(</span><span class="n">ids</span><span class="p">):]</span> <span class="k">if</span> <span class="n">t</span> <span class="o">!=</span> <span class="n">end</span><span class="p">])</span>
+            <span class="n">correct</span> <span class="o">+=</span> <span class="nf">parse_answer</span><span class="p">(</span><span class="n">ans</span><span class="p">)</span> <span class="o">==</span> <span class="n">a</span> <span class="o">+</span> <span class="n">b</span>
+    <span class="k">return</span> <span class="n">correct</span> <span class="o">/</span> <span class="nf">len</span><span class="p">(</span><span class="n">pairs</span><span class="p">)</span>
+</code></pre></div></div>
+
+<h2 id="출력">출력</h2>
+
+<p><img src="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/04_eval.png" alt="eval" /></p>
+
+<table>
+  <thead>
+    <tr>
+      <th>단계</th>
+      <th>이야기 perplexity ↓</th>
+      <th>덧셈 정답률 ↑</th>
+      <th>올림 있는 문제</th>
+      <th>올림 없는 문제</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1 사전학습</td>
+      <td><strong>5.99</strong></td>
+      <td>0.0%</td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>2 SFT (1000스텝)</td>
+      <td>7.22</td>
+      <td>36.2%</td>
+      <td>34%</td>
+      <td>38%</td>
+    </tr>
+    <tr>
+      <td>3 RL (GRPO)</td>
+      <td>7.26</td>
+      <td><strong>54.4%</strong></td>
+      <td>57%</td>
+      <td>52%</td>
+    </tr>
+    <tr>
+      <td>(참고) SFT 2500스텝</td>
+      <td>—</td>
+      <td>98.4%</td>
+      <td>98%</td>
+      <td>99%</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>같은 프롬프트에 대한 실제 출력:</p>
+
+<p>| 프롬프트 | 1 사전학습 | 2 SFT | 3 RL |
+|—|—|—|—|
+| <code class="language-plaintext highlighter-rouge">&lt;\|user\|&gt;What is 58+67?&lt;\|assistant\|&gt;</code> | ` of the hiving.&lt;|endoftext|&gt; One day and the hipping. …<code class="language-plaintext highlighter-rouge"> | </code>124&lt;|end|&gt;<code class="language-plaintext highlighter-rouge"> ✗ | </code>125&lt;|end|&gt;<code class="language-plaintext highlighter-rouge"> ✓ |
+| </code>&lt;|user|&gt;Tell me a story about a cat.&lt;|assistant|&gt;<code class="language-plaintext highlighter-rouge"> | </code> and a nicely.&lt;|endoftext|&gt; Once upon a beautiful song. …<code class="language-plaintext highlighter-rouge"> | </code>Once upon a time, there was a little girl named Lily. She loved to play with her toys and play with her toys. …<code class="language-plaintext highlighter-rouge"> | (SFT 와 동일) |
+| </code>Once upon a time<code class="language-plaintext highlighter-rouge"> (형식 없이) | </code>, there was a big, dull dog named Spot. Spot was very good at playing with his friends. …<code class="language-plaintext highlighter-rouge"> | </code>, there was a big muffin. It was very special. It could talk and grow big and strong. …` | (SFT 와 동일) |</p>
+
+<h2 id="읽는-법">읽는 법</h2>
+
+<ol>
+  <li><strong>망각(catastrophic forgetting)</strong>: SFT 데이터의 75% 가 덧셈이었습니다. 그래서 모델의 용량 일부가 덧셈으로 옮겨가고 이야기 perplexity 가 21% 나빠졌습니다. 실제 SFT 에서는 일반 데이터를 섞어 넣는 방법(replay)으로 이를 줄입니다. LoRA 처럼 일부 파라미터만 바꾸는 방법도 쓰지만, 8편에서 직접 재 보니 학습률이 크면 LoRA 가 오히려 더 많이 잊었습니다.</li>
+  <li><strong>RL 은 좁게 작용했습니다</strong>: 덧셈은 18%p 올랐지만 perplexity 는 거의 그대로(7.22 → 7.26)이고, 이야기 출력은 SFT 와 글자까지 같았습니다(같은 시드). RL 이 덧셈 답변 토큰에만 기울기를 주고 KL 페널티가 정책을 SFT 근처에 묶어두기 때문으로 해석됩니다. KL 을 끄고 비교하면 확인할 수 있습니다.</li>
+  <li><strong>이야기 요청 주제(“cat”)는 지키지 못했습니다.</strong> 1000스텝 SFT 는 덧셈 위주였고, 이야기 지시 따르기는 덜 배웠습니다. 평가는 측정한 것만 보여줍니다. 지시 따르기를 숫자로 재려면 “주제 단어가 이야기에 나오는가” 같은 지표를 따로 만들어야 합니다.</li>
+  <li><strong>SFT 를 길게 하는 것(98.4%)이 RL(54.4%)보다 이 과제에서는 훨씬 효과적이었습니다.</strong> 정답 데이터를 무제한으로 만들 수 있는 과제였기 때문입니다. RL 이 빛나는 곳은 정답 풀이를 만들기 어렵고 채점만 쉬운 과제입니다.</li>
+</ol>
+
+<h2 id="꼭-이해할-것">꼭 이해할 것</h2>
+
+<ul>
+  <li><strong>평가 세트는 학습에 절대 섞지 않습니다.</strong> 섞이면(contamination) 점수가 의미를 잃습니다. 덧셈 시험 500문제는 처음부터 분리했습니다.</li>
+  <li><strong>한 가지 숫자로는 부족합니다.</strong> 언어 능력, 과제 능력, 실제 출력을 같이 봐야 트레이드오프가 보입니다. 실제 LLM 평가도 MMLU(지식), GSM8K(수학), HumanEval(코드), 사람 선호 평가 등을 함께 씁니다.</li>
+  <li><strong>greedy 정확도와 샘플링 정확도는 다릅니다.</strong> 3편의 샘플 보상(temperature 1)은 42%, greedy 정답률은 54% 였습니다.</li>
+</ul>
+
+<h2 id="직접-해볼-실험">직접 해볼 실험</h2>
+
+<ul>
+  <li>SFT 데이터의 덧셈 비중을 50% 로 낮춰 다시 학습한 뒤 망각이 줄어드는지 보기</li>
+  <li>평가 지표 추가: 이야기 요청에 주제 단어가 등장하는 비율</li>
+  <li>3자리 덧셈(학습에 없던 길이)을 넣어 일반화가 되는지 보기</li>
+</ul>
+
+<hr />
+
+<p><a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html">연재 개요</a> · 이전: <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-03-rl-grpo.html">3 — 강화학습 GRPO</a> · 다음: <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-05-distill.html">5 — 증류</a></p>]]></content><author><name></name></author><category term="ai" /><category term="llm" /><category term="llm" /><category term="evaluation" /><category term="perplexity" /><category term="catastrophic-forgetting" /><category term="machine-learning" /><summary type="html"><![CDATA[사전학습·SFT·RL 체크포인트를 같은 잣대로 재 보니 덧셈 정답률은 0%에서 54.4%로 올랐지만 이야기 perplexity 는 5.99에서 7.26으로 나빠졌습니다.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/04_eval.png" /><media:content medium="image" url="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/04_eval.png" xmlns:media="http://search.yahoo.com/mrss/" /></entry><entry><title type="html">맥북에서 LLM 직접 학습하기 3 — 강화학습 GRPO: 정답 없이 채점만으로 가르치기</title><link href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-03-rl-grpo.html" rel="alternate" type="text/html" title="맥북에서 LLM 직접 학습하기 3 — 강화학습 GRPO: 정답 없이 채점만으로 가르치기" /><published>2026-12-08T03:13:00+00:00</published><updated>2026-12-08T03:13:00+00:00</updated><id>https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-03-rl-grpo</id><content type="html" xml:base="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-03-rl-grpo.html"><![CDATA[<blockquote>
+  <p>이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 3편입니다. 전체 구성은 <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html">개요</a>에 있습니다.</p>
+</blockquote>
+
+<blockquote>
+  <p>SFT 모델(덧셈 정답률 36.2%)에게 정답을 알려주지 않았습니다. 모델이 스스로 낸 답 8개를 채점해서 “평균보다 나은 답은 더 자주, 못한 답은 덜 자주” 내도록 업데이트했습니다. 500스텝(2.9분) 뒤 처음 보는 문제 정답률이 <strong>54.4%</strong> 로 올랐습니다(학습률 2배로는 58.0%). 150스텝만 돌린 첫 시도는 30.8% 로 끝났습니다. RL 평가값은 출렁임이 커서, 한 점만 보고 판단하면 틀린다는 것도 이 단계에서 직접 겪었습니다.</p>
+</blockquote>
+
+<h2 id="이-단계에서-하는-일">이 단계에서 하는 일</h2>
+
+<pre><code class="language-mermaid">flowchart LR
+    A["문제 32개 뽑기"] --&gt; B["롤아웃&lt;br/&gt;문제마다 답 8개 샘플링&lt;br/&gt;temperature 1.0"]
+    B --&gt; C["보상&lt;br/&gt;정답 1점#44; 오답 0점&lt;br/&gt;프로그램이 채점"]
+    C --&gt; D["그룹 상대 advantage&lt;br/&gt;#40;보상 - 그룹 평균#41; / 그룹 표준편차"]
+    D --&gt; E["정책 업데이트&lt;br/&gt;advantage #215; log 확률&lt;br/&gt;#43; KL 페널티"]
+    E --&gt;|"500번 반복"| A
+    R["참조 모델&lt;br/&gt;SFT 그대로 고정"] -.-&gt;|"KL 로 너무 멀어지지 않게"| E
+</code></pre>
+
+<ul>
+  <li>라이브러리 없이 약 150줄로 직접 구현했습니다.</li>
+  <li>출발점: 2편의 1000스텝 SFT 모델</li>
+  <li>설정: 스텝당 문제 32개 × 답 8개 = 256개 샘플, lr 1e-5, KL 계수 β = 0.02. 코드에 PPO 식 clip(0.2)도 넣었지만, 롤아웃 한 번에 업데이트를 한 번만 하므로 ratio 가 항상 1 이라 실제로는 작동하지 않습니다. 같은 롤아웃으로 여러 번 업데이트할 때 의미가 생깁니다.</li>
+</ul>
+
+<p>GRPO 는 DeepSeek 가 수학·추론 모델 학습에 쓴 방법입니다. PPO 와 달리 가치(value) 모델이 필요 없습니다. 같은 문제에 대한 답 여러 개의 평균을 기준선으로 쓰기 때문입니다.</p>
+
+<h2 id="핵심-코드">핵심 코드</h2>
+
+<p>그룹 안에서 상대 advantage 를 계산하고, advantage × log 확률에 KL 페널티를 더해 업데이트합니다.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># group-relative advantage
+</span><span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">groups</span><span class="p">.</span><span class="nf">values</span><span class="p">():</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="nf">tensor</span><span class="p">([</span><span class="n">it</span><span class="p">[</span><span class="sh">"</span><span class="s">r</span><span class="sh">"</span><span class="p">]</span> <span class="k">for</span> <span class="n">it</span> <span class="ow">in</span> <span class="n">g</span><span class="p">])</span>
+    <span class="n">std</span> <span class="o">=</span> <span class="n">r</span><span class="p">.</span><span class="nf">std</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">it</span><span class="p">,</span> <span class="n">adv</span> <span class="ow">in</span> <span class="nf">zip</span><span class="p">(</span><span class="n">g</span><span class="p">,</span> <span class="p">((</span><span class="n">r</span> <span class="o">-</span> <span class="n">r</span><span class="p">.</span><span class="nf">mean</span><span class="p">())</span> <span class="o">/</span> <span class="p">(</span><span class="n">std</span> <span class="o">+</span> <span class="mf">1e-4</span><span class="p">)).</span><span class="nf">tolist</span><span class="p">()):</span>
+        <span class="n">it</span><span class="p">[</span><span class="sh">"</span><span class="s">adv</span><span class="sh">"</span><span class="p">]</span> <span class="o">=</span> <span class="n">adv</span>
+
+<span class="n">policy</span><span class="p">.</span><span class="nf">train</span><span class="p">()</span>
+<span class="n">lp</span><span class="p">,</span> <span class="n">m</span> <span class="o">=</span> <span class="nf">token_logprobs</span><span class="p">(</span><span class="n">policy</span><span class="p">,</span> <span class="n">items</span><span class="p">)</span>            <span class="c1"># 답 토큰의 log 확률과 마스크
+</span><span class="k">with</span> <span class="n">torch</span><span class="p">.</span><span class="nf">no_grad</span><span class="p">():</span>
+    <span class="n">ref_lp</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="nf">token_logprobs</span><span class="p">(</span><span class="n">ref</span><span class="p">,</span> <span class="n">items</span><span class="p">)</span>
+<span class="n">adv</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="nf">tensor</span><span class="p">([</span><span class="n">it</span><span class="p">[</span><span class="sh">"</span><span class="s">adv</span><span class="sh">"</span><span class="p">]</span> <span class="k">for</span> <span class="n">it</span> <span class="ow">in</span> <span class="n">items</span><span class="p">],</span> <span class="n">device</span><span class="o">=</span><span class="n">DEVICE</span><span class="p">).</span><span class="nf">unsqueeze</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">ratio</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="nf">exp</span><span class="p">(</span><span class="n">lp</span> <span class="o">-</span> <span class="n">lp</span><span class="p">.</span><span class="nf">detach</span><span class="p">())</span>                          <span class="c1"># == 1 on-policy; grad = grad of log-prob
+</span><span class="n">pg</span> <span class="o">=</span> <span class="o">-</span><span class="n">torch</span><span class="p">.</span><span class="nf">min</span><span class="p">(</span><span class="n">ratio</span> <span class="o">*</span> <span class="n">adv</span><span class="p">,</span> <span class="n">torch</span><span class="p">.</span><span class="nf">clamp</span><span class="p">(</span><span class="n">ratio</span><span class="p">,</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">args</span><span class="p">.</span><span class="n">clip</span><span class="p">,</span> <span class="mi">1</span> <span class="o">+</span> <span class="n">args</span><span class="p">.</span><span class="n">clip</span><span class="p">)</span> <span class="o">*</span> <span class="n">adv</span><span class="p">)</span>
+<span class="n">d</span> <span class="o">=</span> <span class="n">ref_lp</span> <span class="o">-</span> <span class="n">lp</span>
+<span class="n">kl</span> <span class="o">=</span> <span class="n">torch</span><span class="p">.</span><span class="nf">exp</span><span class="p">(</span><span class="n">d</span><span class="p">)</span> <span class="o">-</span> <span class="n">d</span> <span class="o">-</span> <span class="mi">1</span>                                     <span class="c1"># k3 estimator of KL(policy || ref)
+</span><span class="n">per_tok</span> <span class="o">=</span> <span class="n">pg</span> <span class="o">+</span> <span class="n">args</span><span class="p">.</span><span class="n">beta</span> <span class="o">*</span> <span class="n">kl</span>
+<span class="n">loss</span> <span class="o">=</span> <span class="p">((</span><span class="n">per_tok</span> <span class="o">*</span> <span class="n">m</span><span class="p">).</span><span class="nf">sum</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="n">m</span><span class="p">.</span><span class="nf">sum</span><span class="p">(</span><span class="mi">1</span><span class="p">).</span><span class="nf">clamp</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mi">1</span><span class="p">)).</span><span class="nf">mean</span><span class="p">()</span>
+<span class="n">opt</span><span class="p">.</span><span class="nf">zero_grad</span><span class="p">(</span><span class="n">set_to_none</span><span class="o">=</span><span class="bp">True</span><span class="p">)</span>
+<span class="n">loss</span><span class="p">.</span><span class="nf">backward</span><span class="p">()</span>
+<span class="n">torch</span><span class="p">.</span><span class="n">nn</span><span class="p">.</span><span class="n">utils</span><span class="p">.</span><span class="nf">clip_grad_norm_</span><span class="p">(</span><span class="n">policy</span><span class="p">.</span><span class="nf">parameters</span><span class="p">(),</span> <span class="mf">1.0</span><span class="p">)</span>
+<span class="n">opt</span><span class="p">.</span><span class="nf">step</span><span class="p">()</span>
+</code></pre></div></div>
+
+<h2 id="입력과-출력-그룹-하나를-들여다보기-실제-첫-스텝의-데이터">입력과 출력: 그룹 하나를 들여다보기 (실제 첫 스텝의 데이터)</h2>
+
+<p>문제 <code class="language-plaintext highlighter-rouge">66+16</code> (정답 82) 에 대해 모델이 낸 답 8개:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>답</th>
+      <th>보상</th>
+      <th>advantage</th>
+      <th>업데이트 방향</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">82</code></td>
+      <td>1</td>
+      <td>+0.72</td>
+      <td>이 답의 확률 ↑</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">80</code></td>
+      <td>0</td>
+      <td>−1.21</td>
+      <td>확률 ↓</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">82</code></td>
+      <td>1</td>
+      <td>+0.72</td>
+      <td>↑</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">88</code></td>
+      <td>0</td>
+      <td>−1.21</td>
+      <td>↓</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">82</code></td>
+      <td>1</td>
+      <td>+0.72</td>
+      <td>↑</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">90</code></td>
+      <td>0</td>
+      <td>−1.21</td>
+      <td>↓</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">82</code></td>
+      <td>1</td>
+      <td>+0.72</td>
+      <td>↑</td>
+    </tr>
+    <tr>
+      <td><code class="language-plaintext highlighter-rouge">82</code></td>
+      <td>1</td>
+      <td>+0.72</td>
+      <td>↑</td>
+    </tr>
+  </tbody>
+</table>
+
+<ul>
+  <li>그룹 평균 보상 0.625. 평균보다 나은 답은 +, 못한 답은 − 를 받습니다.</li>
+  <li><strong>8개가 모두 맞거나 모두 틀린 그룹은 advantage 가 전부 0</strong> 이라 학습 신호가 없습니다. 처음 50스텝에서는 그룹의 31%, 마지막 50스텝에서는 23% 가 이런 그룹이었습니다. 모델이 너무 못하거나 너무 잘하는 문제에서는 배울 것이 없습니다. 그래서 2편에서 98% 가 아닌 36% 모델을 출발점으로 골랐습니다.</li>
+</ul>
+
+<h2 id="그래프">그래프</h2>
+
+<p><img src="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/03_grpo.png" alt="grpo" /></p>
+
+<ul>
+  <li><strong>왼쪽 — 샘플 보상</strong>: temperature 1 로 뽑은 답의 정답률. 처음 20스텝 평균 18% → 마지막 20스텝 평균 42%.</li>
+  <li><strong>가운데 — 시험 정답률 (greedy, 학습에 안 쓴 500문제)</strong>: 36.2% → 54.4%. 오르내림이 있지만 추세는 꾸준히 올라갑니다.</li>
+  <li>오답 분석: 올림이 있는 문제 34% → 57%, 없는 문제 38% → 52%. 어려운 쪽이 더 많이 올랐습니다.</li>
+  <li><strong>오른쪽 — KL</strong>: 정책이 SFT 모델에서 얼마나 멀어졌는지. 300스텝 이후 튀는 구간이 있습니다. β 를 키우면 더 묶어둘 수 있습니다.</li>
+</ul>
+
+<h3 id="한-번의-평가값을-믿으면-안-되는-이유-세-실행-비교">한 번의 평가값을 믿으면 안 되는 이유: 세 실행 비교</h3>
+
+<table>
+  <thead>
+    <tr>
+      <th>실행</th>
+      <th>lr</th>
+      <th>스텝</th>
+      <th>최종 시험 정답률</th>
+      <th>도중 값</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>첫 시도</td>
+      <td>2e-5</td>
+      <td>150</td>
+      <td><strong>30.8%</strong></td>
+      <td>10스텝 27.4%, 110~140스텝 41~43%</td>
+    </tr>
+    <tr>
+      <td>기본 (위 그래프)</td>
+      <td>1e-5</td>
+      <td>500</td>
+      <td>54.4%</td>
+      <td> </td>
+    </tr>
+    <tr>
+      <td>비교</td>
+      <td>2e-5</td>
+      <td>500</td>
+      <td><strong>58.0%</strong></td>
+      <td>400스텝 58.8% → 450스텝 51.0% → 500스텝 58.0%</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><img src="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/03_grpo_try1.png" alt="grpo try1" /></p>
+
+<p>첫 시도는 마지막 평가 한 번에서 30.8% 로 끝나서, 처음에는 “학습률이 커서 망가졌다”고 판단했습니다. 그런데 학습률은 그대로 두고 500스텝까지 돌리니 58.0% 로 오히려 가장 좋았습니다. 그러니 첫 시도의 하락은 학습률 탓이라기보다 두 가지가 겹친 결과로 보입니다.</p>
+
+<ul>
+  <li>150스텝은 너무 짧았습니다.</li>
+  <li>평가값이 스텝마다 5~8%p 씩 출렁입니다. 비교 실행에서도 50스텝 사이에 7.8%p 가 떨어졌다가 돌아왔습니다.</li>
+</ul>
+
+<p>RL 은 샘플링한 답이 매번 달라서 기울기 잡음이 크고, 평가값도 출렁입니다. 결론을 내리려면 마지막 한 점이 아니라 추세를 보고, 가능하면 시드를 바꿔 여러 번 돌려야 합니다. 여기서는 시드 1개씩만 돌렸으므로 “1e-5 와 2e-5 중 무엇이 낫다”고도 단정할 수 없습니다.</p>
+
+<h2 id="sft-와-rl-의-차이">SFT 와 RL 의 차이</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th> </th>
+      <th>SFT</th>
+      <th>RL (GRPO)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>데이터</td>
+      <td>문제 + <strong>정답</strong></td>
+      <td>문제 + <strong>채점 함수</strong></td>
+    </tr>
+    <tr>
+      <td>학습 신호</td>
+      <td>정답 토큰의 확률 ↑</td>
+      <td>자기가 낸 답 중 나은 것의 확률 ↑</td>
+    </tr>
+    <tr>
+      <td>모델이 배우는 분포</td>
+      <td>사람(데이터)의 답</td>
+      <td>자기 자신의 답에서 출발</td>
+    </tr>
+    <tr>
+      <td>쓰는 곳</td>
+      <td>형식, 기본 행동</td>
+      <td>정답 검증이 가능한 과제(수학, 코드), 선호 정렬(RLHF)</td>
+    </tr>
+    <tr>
+      <td>안정성</td>
+      <td>높음</td>
+      <td>낮음 (KL, clip, 작은 lr 로 보완)</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><strong>RLHF</strong> 는 보상 함수 자리에 “사람 선호를 학습한 보상 모델”을 둔 것입니다. <strong>DPO</strong> 는 좋은 답·나쁜 답 쌍으로 롤아웃 없이 직접 손실을 계산하는 방법입니다. 엄밀히는 RL 이 아니지만 같은 목적(선호 정렬)에 씁니다.</p>
+
+<h2 id="꼭-이해할-것">꼭 이해할 것</h2>
+
+<ol>
+  <li><strong>정답을 몰라도 채점만 할 수 있으면 학습할 수 있습니다.</strong> 이것이 RL 이 수학·코드 추론 모델에 쓰이는 이유입니다.</li>
+  <li><strong>advantage 는 상대 평가입니다.</strong> 같은 문제에 대한 답끼리 비교하므로, 문제 난이도에 따른 보상 차이가 상쇄됩니다.</li>
+  <li><strong>모델이 이미 가끔은 맞혀야 학습이 됩니다.</strong> 8개가 다 틀리면 신호가 0 입니다. RL 은 없는 능력을 만들기보다, 가끔 나오는 좋은 행동을 자주 나오게 만듭니다. 그래서 SFT 가 먼저 옵니다.</li>
+  <li><strong>KL 페널티와 작은 학습률이 안전장치입니다.</strong> 보상만 쫓으면 모델이 망가지거나 보상의 허점을 파고듭니다(reward hacking).</li>
+</ol>
+
+<h2 id="직접-해볼-실험">직접 해볼 실험</h2>
+
+<ul>
+  <li>KL 계수를 0 으로 꺼서 KL 곡선과 이야기 생성 품질이 어떻게 변하는지 보기</li>
+  <li>그룹 크기 2 와 16 비교: 그룹이 작으면 advantage 0 인 그룹이 늘어납니다</li>
+  <li>보상 함수를 바꿔보기: 답이 정답과 가까울수록 부분 점수를 주면 학습이 빨라지는지, 아니면 엉뚱한 쪽으로 가는지</li>
+</ul>
+
+<hr />
+
+<p><a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html">연재 개요</a> · 이전: <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-02-sft.html">2 — SFT</a> · 다음: <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-04-eval.html">4 — 평가</a></p>]]></content><author><name></name></author><category term="ai" /><category term="llm" /><category term="llm" /><category term="reinforcement-learning" /><category term="grpo" /><category term="pytorch" /><category term="machine-learning" /><summary type="html"><![CDATA[GRPO 를 라이브러리 없이 직접 구현해, 정답을 보여주지 않고 채점만으로 작은 GPT 의 처음 보는 덧셈 정답률을 36.2%에서 54.4%로 올렸습니다.]]></summary><media:thumbnail xmlns:media="http://search.yahoo.com/mrss/" url="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/03_grpo.png" /><media:content medium="image" url="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/03_grpo.png" xmlns:media="http://search.yahoo.com/mrss/" /></entry></feed>

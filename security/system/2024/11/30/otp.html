@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/x-icon" href="/blog/favicon.ico">
+  <link rel="icon" type="image/png" sizes="512x512" href="/blog/assets/images/favicon-512.png">
+  <link rel="apple-touch-icon" href="/blog/assets/images/favicon-512.png"><!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>macOS에서 OATH Toolkit과 Keychain으로 OTP 로그인 설정하기 | Hyun’s Tech Blog</title>
+<meta name="generator" content="Jekyll v4.3.2" />
+<meta property="og:title" content="macOS에서 OATH Toolkit과 Keychain으로 OTP 로그인 설정하기" />
+<meta property="og:locale" content="ko" />
+<meta name="description" content="macOS에서 OATH Toolkit과 Keychain을 사용해 TOTP 기반 OTP 인증을 자동화하는 방법. 보안 설정과 자동화 스크립트 작성법을 포함합니다." />
+<meta property="og:description" content="macOS에서 OATH Toolkit과 Keychain을 사용해 TOTP 기반 OTP 인증을 자동화하는 방법. 보안 설정과 자동화 스크립트 작성법을 포함합니다." />
+<link rel="canonical" href="https://jeonghyeon.kim/blog/security/system/2024/11/30/otp.html" />
+<meta property="og:url" content="https://jeonghyeon.kim/blog/security/system/2024/11/30/otp.html" />
+<meta property="og:site_name" content="Hyun’s Tech Blog" />
+<meta property="og:image" content="https://jeonghyeon.kim/blog/assets/images/posts/thumbnails/2024-12-01-otp.png" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2024-11-30T16:57:37+00:00" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta property="twitter:image" content="https://jeonghyeon.kim/blog/assets/images/posts/thumbnails/2024-12-01-otp.png" />
+<meta property="twitter:title" content="macOS에서 OATH Toolkit과 Keychain으로 OTP 로그인 설정하기" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2024-11-30T16:57:37+00:00","datePublished":"2024-11-30T16:57:37+00:00","description":"macOS에서 OATH Toolkit과 Keychain을 사용해 TOTP 기반 OTP 인증을 자동화하는 방법. 보안 설정과 자동화 스크립트 작성법을 포함합니다.","headline":"macOS에서 OATH Toolkit과 Keychain으로 OTP 로그인 설정하기","image":"https://jeonghyeon.kim/blog/assets/images/posts/thumbnails/2024-12-01-otp.png","mainEntityOfPage":{"@type":"WebPage","@id":"https://jeonghyeon.kim/blog/security/system/2024/11/30/otp.html"},"url":"https://jeonghyeon.kim/blog/security/system/2024/11/30/otp.html"}</script>
+<!-- End Jekyll SEO tag -->
+<link rel="stylesheet" href="/blog/assets/main.css">
+  <link rel="stylesheet" href="/blog/assets/css/styles.css?v=1798186252"><link type="application/atom+xml" rel="alternate" href="https://jeonghyeon.kim/blog/feed.xml" title="Hyun&apos;s Tech Blog" /><!-- Google AdSense -->
+  <meta name="google-adsense-account" content="ca-pub-9477841224623557">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9477841224623557" crossorigin="anonymous"></script>
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-GHZP83W9JE"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    gtag('config', 'G-GHZP83W9JE');
+  </script>
+
+  <!-- Mermaid Diagram Support -->
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: false });
+
+    // Convert Jekyll code blocks to mermaid diagrams
+    document.addEventListener('DOMContentLoaded', function() {
+      document.querySelectorAll('pre code.language-mermaid, div.language-mermaid pre code').forEach(function(codeBlock) {
+        const container = codeBlock.closest('div.language-mermaid') || codeBlock.parentElement;
+        const pre = document.createElement('pre');
+        pre.className = 'mermaid';
+        pre.textContent = codeBlock.textContent;
+        container.replaceWith(pre);
+      });
+      mermaid.run();
+    });
+  </script>
+</head>
+<body><header class="site-header" role="banner">
+  <div class="wrapper">
+    <a class="site-title" rel="author" href="/blog/">Hyun&#39;s Tech Blog</a>
+
+    <nav class="site-nav">
+      <input type="checkbox" id="nav-trigger" class="nav-trigger" />
+      <label for="nav-trigger">
+        <span class="menu-icon">
+          <svg viewBox="0 0 18 15" width="18px" height="15px">
+            <path d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.032C17.335,0,18,0.665,18,1.484L18,1.484z M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.032C17.335,6.031,18,6.696,18,7.516L18,7.516z M18,13.516C18,14.335,17.335,15,16.516,15H1.484 C0.665,15,0,14.335,0,13.516l0,0c0-0.82,0.665-1.483,1.484-1.483h15.032C17.335,12.031,18,12.695,18,13.516L18,13.516z"/>
+          </svg>
+        </span>
+      </label>
+
+      <div class="trigger">
+        <a class="page-link" href="/blog/search/">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle;">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.35-4.35"></path>
+          </svg>
+        </a><a class="page-link" href="/blog/">Home</a><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                Security
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Mobile/">Mobile</a><a class="dropdown-item" href="/blog/Network/">Network</a><a class="dropdown-item" href="/blog/System/">System</a></div>
+            </div><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                AI
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Llm/">Llm</a></div>
+            </div><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                Android
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Architecture/">Architecture</a></div>
+            </div><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                Tools
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Python/">Python</a></div>
+            </div><a class="page-link" href="/blog/about">About</a><a class="page-link" href="/llm-lab/">LLM Lab</a>
+        <a class="page-link" href="/games/">Games</a>
+      </div>
+    </nav>
+  </div>
+</header>
+<main class="page-content" aria-label="Content">
+      <div class="wrapper">
+        <article class="post h-entry" itemscope itemtype="http://schema.org/BlogPosting">
+
+  <header class="post-header">
+    <h1 class="post-title p-name" itemprop="name headline">macOS에서 OATH Toolkit과 Keychain으로 OTP 로그인 설정하기</h1>
+    <p class="post-meta">
+      <time class="dt-published" datetime="2024-11-30T16:57:37+00:00" itemprop="datePublished">Nov 30, 2024
+      </time></p><div class="post-categories"><a href="/blog/Security/" class="post-category-badge">Security</a><span class="category-separator">›</span><a href="/blog/System/" class="post-category-badge">System</a></div></header><img src="/blog/assets/images/posts/thumbnails/2024-12-01-otp.png" alt="macOS에서 OATH Toolkit과 Keychain으로 OTP 로그인 설정하기" class="post-thumbnail" itemprop="image"><div class="post-content e-content" itemprop="articleBody">
+    <h1 id="macos에서-oath-toolkit과-keychain으로-otp-로그인-설정하기">macOS에서 OATH Toolkit과 Keychain으로 OTP 로그인 설정하기</h1>
+
+<p>이 글에서는 <strong>macOS</strong>에서 <strong>OATH Toolkit</strong>과 <strong>Keychain</strong>을 사용해 안전하게 OTP(One-Time Password) 기반 인증을 구현하는 방법을 설명합니다. 또한, Keychain의 <strong>항상 허용(Always Allow)</strong> 설정의 보안 위험에 대해서도 다룹니다.</p>
+
+<hr />
+
+<h2 id="1-oath-toolkit-설치"><strong>1. OATH Toolkit 설치</strong></h2>
+<p>OATH Toolkit은 TOTP(Time-Based One-Time Password) 생성에 사용됩니다. macOS에서는 <strong>Homebrew</strong>를 통해 간단히 설치할 수 있습니다.</p>
+
+<h3 id="설치-명령어">설치 명령어:</h3>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>brew <span class="nb">install </span>oath-toolkit
+</code></pre></div></div>
+
+<p>설치 후, oathtool 명령어를 사용해 OTP를 생성할 수 있습니다.</p>
+
+<h2 id="2-keychain에-otp-키-저장">2. Keychain에 OTP 키 저장</h2>
+
+<p>Keychain은 macOS의 기본 암호 관리 시스템으로, OTP 키를 안전하게 저장할 수 있습니다. 아래 명령어로 Keychain에 키를 저장하세요.</p>
+
+<p>Keychain에 키 저장:</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>security add-generic-password <span class="nt">-a</span> &lt;계정명&gt; <span class="nt">-s</span> &lt;서비스명&gt; <span class="nt">-w</span> &lt;OTP 키&gt;
+</code></pre></div></div>
+
+<p>예시:</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>security add-generic-password -a user@example.com -s otp-service -w mysecretkey123
+</code></pre></div></div>
+<ul>
+  <li>-a: 계정 이름(예: 이메일 주소)</li>
+  <li>-s: 서비스 이름</li>
+  <li>-w: 저장할 OTP 키</li>
+</ul>
+
+<p>이 명령은 Keychain에 <strong>otp-service</strong>라는 이름으로 OTP 키를 저장합니다.</p>
+
+<h2 id="3-otp-생성">3. OTP 생성</h2>
+
+<p>Keychain에 저장된 OTP 키를 사용해 TOTP를 생성하려면 아래 단계를 따르세요.</p>
+
+<p>Keychain에서 키 가져오기:</p>
+<div class="language-shell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nv">PASSWORD</span><span class="o">=</span><span class="si">$(</span>security find-generic-password <span class="nt">-a</span> user@example.com <span class="nt">-s</span> otp-service <span class="nt">-w</span><span class="si">)</span>
+</code></pre></div></div>
+
+<p>OTP 생성:</p>
+<div class="language-shell highlighter-rouge"><div class="highlight"><pre class="highlight"><code>oathtool <span class="nt">--totp</span> <span class="nt">--base32</span> <span class="s2">"</span><span class="nv">$PASSWORD</span><span class="s2">"</span>
+</code></pre></div></div>
+
+<p>예시 출력:</p>
+
+<p><code class="language-plaintext highlighter-rouge">123456</code></p>
+
+<p>이제 생성된 OTP를 인증 시스템에 입력하여 로그인할 수 있습니다.</p>
+
+<h2 id="4-keychain의-항상-허용always-allow-설정-주의">4. Keychain의 “항상 허용(Always Allow)” 설정 주의</h2>
+
+<p>Keychain은 기본적으로 항목 접근 시 사용자 인증을 요구합니다. 하지만 “항상 허용” 옵션을 활성화하면 보안 위험이 발생할 수 있습니다.</p>
+
+<p>항상 허용의 위험성</p>
+
+<ul>
+  <li>“항상 허용”은 특정 앱이나 명령어(security 등)가 추가 인증 없이 Keychain에 저장된 데이터를 가져오도록 허용합니다.</li>
+  <li>악성 스크립트가 Keychain 데이터를 유출할 가능성이 있으므로, 민감한 항목에 대해 <strong>“항상 허용”</strong>을 사용하지 않는 것이 좋습니다.</li>
+</ul>
+
+<h2 id="5-keychain-접근-설정-확인-및-변경">5. Keychain 접근 설정 확인 및 변경</h2>
+
+<p>Keychain 항목의 접근 권한을 확인하고 필요한 경우 수정할 수 있습니다.</p>
+
+<p>설정 확인 방법:</p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>1.	응용 프로그램 &gt; 유틸리티 &gt; 키체인 접근 실행.
+2.	저장된 항목을 선택하고 정보 가져오기 클릭.
+3.	Access Control(접근 제어) 탭으로 이동.
+</code></pre></div></div>
+
+<p>“항상 허용” 설정 해제:</p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>1.	“Confirm before allowing access” 선택.
+2.	**“Ask for Keychain password”**를 활성화해 추가 보안을 적용.
+3.	Save Changes를 클릭하여 저장.
+</code></pre></div></div>
+
+<h2 id="6-자동화-스크립트-작성-선택-사항">6. 자동화 스크립트 작성 (선택 사항)</h2>
+
+<p>Keychain과 OATH Toolkit을 활용한 OTP 생성을 자동화하려면 아래 스크립트를 사용할 수 있습니다:</p>
+
+<div class="language-shell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c">#!/bin/bash</span>
+
+<span class="c"># Keychain에서 OTP 키 가져오기</span>
+<span class="nv">PASSWORD</span><span class="o">=</span><span class="si">$(</span>security find-generic-password <span class="nt">-a</span> user@example.com <span class="nt">-s</span> otp-service <span class="nt">-w</span><span class="si">)</span>
+
+<span class="c"># OTP 생성</span>
+<span class="nv">OTP</span><span class="o">=</span><span class="si">$(</span>oathtool <span class="nt">--totp</span> <span class="nt">--base32</span> <span class="s2">"</span><span class="nv">$PASSWORD</span><span class="s2">"</span><span class="si">)</span>
+
+<span class="c"># 생성된 OTP 출력</span>
+<span class="nb">echo</span> <span class="s2">"Your OTP is: </span><span class="nv">$OTP</span><span class="s2">"</span>
+</code></pre></div></div>
+
+<p>위 스크립트를 저장하고 실행하면 OTP가 자동으로 생성됩니다.</p>
+
+<h2 id="7-보안-권장-사항">7. 보안 권장 사항</h2>
+
+<ol>
+  <li>Keychain 접근 권한 최소화:
+    <ul>
+      <li>민감한 항목은 “항상 허용”을 비활성화하고 접근 요청 시 사용자 인증을 요구하세요.</li>
+    </ul>
+  </li>
+  <li>macOS 최신 상태 유지:
+    <ul>
+      <li>보안 취약점을 방지하기 위해 macOS와 모든 소프트웨어를 최신 상태로 유지하세요.</li>
+    </ul>
+  </li>
+  <li>강력한 로그인 비밀번호 사용:
+    <ul>
+      <li>macOS 로그인 비밀번호는 Keychain 암호화의 핵심이므로 강력한 비밀번호를 설정하세요.</li>
+    </ul>
+  </li>
+</ol>
+
+<h2 id="8-클립보드-자동-복사로-편리하게-사용하기">8. 클립보드 자동 복사로 편리하게 사용하기</h2>
+
+<p>OTP를 생성한 후 바로 클립보드에 복사하면 더욱 편리합니다. macOS에서는 <code class="language-plaintext highlighter-rouge">pbcopy</code> 명령어를 활용할 수 있습니다.</p>
+
+<div class="language-shell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c">#!/bin/bash</span>
+
+<span class="c"># Keychain에서 OTP 키 가져오기</span>
+<span class="nv">PASSWORD</span><span class="o">=</span><span class="si">$(</span>security find-generic-password <span class="nt">-a</span> user@example.com <span class="nt">-s</span> otp-service <span class="nt">-w</span><span class="si">)</span>
+
+<span class="c"># OTP 생성 후 클립보드에 복사</span>
+<span class="nv">OTP</span><span class="o">=</span><span class="si">$(</span>oathtool <span class="nt">--totp</span> <span class="nt">--base32</span> “<span class="nv">$PASSWORD</span>”<span class="si">)</span>
+<span class="nb">echo</span> “<span class="nv">$OTP</span>” | pbcopy
+
+<span class="c"># 알림 표시 (선택 사항)</span>
+osascript <span class="nt">-e</span> “display notification <span class="se">\”</span>OTP가 클립보드에 복사되었습니다: <span class="nv">$OTP</span><span class="se">\”</span> with title <span class="se">\”</span>OTP 생성 완료<span class="se">\”</span>”
+</code></pre></div></div>
+
+<p>이 스크립트를 실행하면 OTP가 자동으로 클립보드에 복사되고, macOS 알림으로 확인할 수 있습니다. <code class="language-plaintext highlighter-rouge">Cmd+V</code>로 바로 붙여넣기만 하면 됩니다.</p>
+
+<h3 id="alfred-또는-raycast와-연동">Alfred 또는 Raycast와 연동</h3>
+
+<p>Alfred나 Raycast 같은 생산성 도구와 연동하면 단축키 하나로 OTP를 생성하고 클립보드에 복사할 수 있습니다.</p>
+
+<p><strong>Raycast Script Command 예시:</strong></p>
+
+<p>Raycast의 Script Commands 기능을 사용하면 단축키 하나로 OTP를 생성할 수 있습니다. <code class="language-plaintext highlighter-rouge">~/.config/raycast/scripts/</code> 디렉토리에 스크립트를 저장하고 Raycast에서 불러오면 됩니다.</p>
+
+<p><strong>Alfred Workflow 설정:</strong></p>
+
+<p>Alfred의 Workflow에서 <strong>Run Script</strong> 액션을 추가하고, 위의 스크립트를 입력한 뒤 단축키를 지정하면 됩니다.</p>
+
+<hr />
+
+<h2 id="9-여러-서비스의-otp-관리하기">9. 여러 서비스의 OTP 관리하기</h2>
+
+<p>실무에서는 여러 서비스에 대한 OTP를 관리해야 하는 경우가 많습니다. 이때 서비스별로 Keychain 항목을 구분하여 저장하고, 선택적으로 OTP를 생성하는 스크립트를 작성할 수 있습니다.</p>
+
+<div class="language-shell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c">#!/bin/bash</span>
+
+<span class="c"># 사용법: ./get_otp.sh &lt;서비스명&gt;</span>
+<span class="c"># 예: ./get_otp.sh aws</span>
+<span class="c">#     ./get_otp.sh github</span>
+<span class="c">#     ./get_otp.sh slack</span>
+
+<span class="nv">SERVICE</span><span class="o">=</span><span class="nv">$1</span>
+
+<span class="k">if</span> <span class="o">[</span> <span class="nt">-z</span> “<span class="nv">$SERVICE</span>” <span class="o">]</span><span class="p">;</span> <span class="k">then
+    </span><span class="nb">echo</span> “사용법: <span class="nv">$0</span> &lt;서비스명&gt;”
+    <span class="nb">echo</span> “등록된 서비스:”
+    <span class="nb">echo</span> “  aws     - AWS Console”
+    <span class="nb">echo</span> “  github  - GitHub”
+    <span class="nb">echo</span> “  slack   - Slack”
+    <span class="nb">exit </span>1
+<span class="k">fi</span>
+
+<span class="c"># Keychain에서 해당 서비스의 OTP 키 가져오기</span>
+<span class="nv">PASSWORD</span><span class="o">=</span><span class="si">$(</span>security find-generic-password <span class="nt">-a</span> “otp” <span class="nt">-s</span> “otp-<span class="nv">$SERVICE</span>” <span class="nt">-w</span> 2&gt;/dev/null<span class="si">)</span>
+
+<span class="k">if</span> <span class="o">[</span> <span class="nt">-z</span> “<span class="nv">$PASSWORD</span>” <span class="o">]</span><span class="p">;</span> <span class="k">then
+    </span><span class="nb">echo</span> “오류: <span class="s1">'$SERVICE'</span> 서비스의 OTP 키가 Keychain에 없습니다.”
+    <span class="nb">echo</span> “다음 명령어로 등록하세요:”
+    <span class="nb">echo</span> “  security add-generic-password <span class="nt">-a</span> otp <span class="nt">-s</span> otp-<span class="nv">$SERVICE</span> <span class="nt">-w</span> &lt;OTP키&gt;”
+    <span class="nb">exit </span>1
+<span class="k">fi</span>
+
+<span class="c"># OTP 생성 및 클립보드 복사</span>
+<span class="nv">OTP</span><span class="o">=</span><span class="si">$(</span>oathtool <span class="nt">--totp</span> <span class="nt">--base32</span> “<span class="nv">$PASSWORD</span>”<span class="si">)</span>
+<span class="nb">echo</span> “<span class="nv">$OTP</span>” | pbcopy
+<span class="nb">echo</span> “[<span class="nv">$SERVICE</span><span class="o">]</span> OTP: <span class="nv">$OTP</span> <span class="o">(</span>클립보드에 복사됨<span class="o">)</span>”
+</code></pre></div></div>
+
+<p>위 스크립트를 <code class="language-plaintext highlighter-rouge">get_otp.sh</code>로 저장하고 실행 권한을 부여하면 됩니다:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">chmod</span> +x get_otp.sh
+./get_otp.sh github
+</code></pre></div></div>
+
+<hr />
+
+<h2 id="10-totp의-동작-원리-이해하기">10. TOTP의 동작 원리 이해하기</h2>
+
+<p>TOTP(Time-Based One-Time Password)가 어떻게 동작하는지 이해하면 트러블슈팅에 도움이 됩니다.</p>
+
+<h3 id="totp-알고리즘">TOTP 알고리즘</h3>
+
+<p>TOTP는 <strong>HMAC-SHA1</strong> 알고리즘을 기반으로 동작합니다. 핵심 요소는 다음과 같습니다:</p>
+
+<ol>
+  <li><strong>비밀 키(Secret Key)</strong>: 서버와 클라이언트가 공유하는 Base32 인코딩된 키</li>
+  <li><strong>시간 스텝(Time Step)</strong>: 기본적으로 30초 단위로 OTP가 갱신됨</li>
+  <li><strong>카운터</strong>: 현재 Unix 시간을 30초로 나눈 값이 카운터로 사용됨</li>
+</ol>
+
+<h3 id="otp가-일치하지-않을-때-확인사항">OTP가 일치하지 않을 때 확인사항</h3>
+
+<p>OTP 인증에 실패하는 경우 다음을 확인하세요:</p>
+
+<ul>
+  <li><strong>시간 동기화</strong>: macOS의 시간이 정확한지 확인합니다. 시스템 환경설정 &gt; 일반 &gt; 날짜 및 시간에서 “자동으로 날짜 및 시간 설정”이 활성화되어 있는지 확인하세요.</li>
+  <li><strong>Base32 키 정확성</strong>: Keychain에 저장된 키가 올바른지 확인합니다. 공백이나 불필요한 문자가 포함되지 않았는지 점검하세요.</li>
+  <li><strong>시간 보정 옵션</strong>: 서버와 시간 차이가 있을 경우 <code class="language-plaintext highlighter-rouge">oathtool</code>의 시간 보정 옵션을 사용할 수 있습니다.</li>
+</ul>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># 시간 동기화 상태 확인</span>
+ntpdate <span class="nt">-q</span> time.apple.com
+
+<span class="c"># 시간 보정이 필요한 경우 (예: 30초 앞당김)</span>
+oathtool <span class="nt">--totp</span> <span class="nt">--base32</span> <span class="nt">--now</span><span class="o">=</span>”2024-12-01 12:00:00 UTC” “<span class="nv">$PASSWORD</span>”
+</code></pre></div></div>
+
+<h3 id="30초-타이머-고려">30초 타이머 고려</h3>
+
+<p>OTP는 30초마다 갱신되므로, OTP를 생성한 직후에 입력하는 것이 좋습니다. 스크립트에 남은 시간을 표시하는 기능을 추가할 수도 있습니다:</p>
+
+<div class="language-shell highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c">#!/bin/bash</span>
+
+<span class="nv">PASSWORD</span><span class="o">=</span><span class="si">$(</span>security find-generic-password <span class="nt">-a</span> user@example.com <span class="nt">-s</span> otp-service <span class="nt">-w</span><span class="si">)</span>
+<span class="nv">OTP</span><span class="o">=</span><span class="si">$(</span>oathtool <span class="nt">--totp</span> <span class="nt">--base32</span> “<span class="nv">$PASSWORD</span>”<span class="si">)</span>
+
+<span class="c"># 남은 시간 계산</span>
+<span class="nv">REMAINING</span><span class="o">=</span><span class="k">$((</span><span class="m">30</span> <span class="o">-</span> <span class="si">$(</span><span class="nb">date</span> +%s<span class="si">)</span> <span class="o">%</span> <span class="m">30</span><span class="k">))</span>
+
+<span class="nb">echo</span> “OTP: <span class="nv">$OTP</span> <span class="o">(</span><span class="k">${</span><span class="nv">REMAINING</span><span class="k">}</span>초 후 만료<span class="o">)</span>”
+<span class="nb">echo</span> “<span class="nv">$OTP</span>” | pbcopy
+</code></pre></div></div>
+
+<hr />
+
+<h2 id="11-보안-강화를-위한-추가-설정">11. 보안 강화를 위한 추가 설정</h2>
+
+<h3 id="touch-id와-연동">Touch ID와 연동</h3>
+
+<p>최신 macOS에서는 Keychain 접근 시 Touch ID를 사용할 수 있습니다. 이를 통해 비밀번호 입력 없이도 안전하게 OTP 키에 접근할 수 있습니다. Keychain Access 앱에서 해당 항목의 접근 제어 설정에서 Touch ID 인증을 활성화하세요.</p>
+
+<h3 id="별도의-keychain-생성">별도의 Keychain 생성</h3>
+
+<p>기본 로그인 Keychain 대신 OTP 전용 Keychain을 생성하여 보안을 더 강화할 수 있습니다:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># OTP 전용 Keychain 생성</span>
+security create-keychain <span class="nt">-p</span> “키체인비밀번호” otp.keychain-db
+
+<span class="c"># OTP 키 저장</span>
+security add-generic-password <span class="nt">-a</span> user@example.com <span class="nt">-s</span> otp-service <span class="nt">-w</span> mysecretkey123 otp.keychain-db
+
+<span class="c"># OTP 키 조회</span>
+security find-generic-password <span class="nt">-a</span> user@example.com <span class="nt">-s</span> otp-service <span class="nt">-w</span> otp.keychain-db
+</code></pre></div></div>
+
+<p>별도 Keychain을 사용하면 로그인 Keychain이 노출되더라도 OTP 키는 보호됩니다. 다만, 별도 Keychain은 잠금 해제를 위해 추가 비밀번호 입력이 필요합니다.</p>
+
+<h3 id="keychain-자동-잠금-설정">Keychain 자동 잠금 설정</h3>
+
+<p>일정 시간 후 Keychain이 자동으로 잠기도록 설정하면 보안이 강화됩니다:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># 5분(300초) 후 자동 잠금 설정</span>
+security set-keychain-settings <span class="nt">-t</span> 300 otp.keychain-db
+
+<span class="c"># 컴퓨터 잠자기 시 자동 잠금</span>
+security set-keychain-settings <span class="nt">-l</span> otp.keychain-db
+</code></pre></div></div>
+
+<hr />
+
+<h2 id="결론">결론</h2>
+
+<p>macOS에서 OATH Toolkit과 Keychain을 사용하면 안전하게 OTP 기반 인증을 설정할 수 있습니다. 하지만 Keychain의 “항상 허용” 설정은 보안 위험을 초래할 수 있으므로, 민감한 항목에 대해서는 사용하지 않는 것을 권장합니다. Keychain의 강력한 보안과 함께 적절한 설정으로 보안을 강화하세요.</p>
+
+<p>여러 서비스의 OTP를 관리해야 한다면 서비스별로 Keychain 항목을 분리하고, 클립보드 자동 복사 스크립트를 활용하면 생산성을 크게 높일 수 있습니다. Alfred나 Raycast 같은 런처 도구와 연동하면 단축키 하나로 OTP를 생성할 수 있어 매우 편리합니다.</p>
+
+<p>보안과 편의성의 균형을 잘 맞추어, 안전하면서도 효율적인 OTP 인증 환경을 구축해 보세요.</p>
+
+
+  </div>
+
+
+
+
+
+
+<div class="related-posts">
+  <h2>Related Posts</h2>
+  <ul class="related-posts-list">
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/security/system/2026/01/25/linux-security-model.html">
+                <span class="related-post-title">Linux 서버 보안 모델 완벽 가이드 - 시크릿 관리와 프로세스 격리</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">security</span>
+                  <span class="related-post-date">2026-01-25</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/security/mobile/2026/01/25/adb-wireless-debugging-security.html">
+                <span class="related-post-title">Android ADB 무선 디버깅 완전 정리 - 보안 모델과 현실적인 대응 전략</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">security</span>
+                  <span class="related-post-date">2026-01-25</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/security/system/2026/01/24/macos-security-model.html">
+                <span class="related-post-title">macOS 보안 모델 완벽 가이드 - SSH, Keychain, TCC 중심</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">security</span>
+                  <span class="related-post-date">2026-01-24</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/security/network/2025/03/25/vpn.html">
+                <span class="related-post-title">AWS EC2에 초간단 VPN 구축하기 (Oracle Cloud 추가)</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">security</span>
+                  <span class="related-post-date">2025-03-25</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+
+    
+  </ul>
+</div>
+
+<style>
+.related-posts {
+  margin-top: 50px;
+  padding-top: 30px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.related-posts h2 {
+  margin-bottom: 20px;
+  font-size: 1.4em;
+  color: #333;
+}
+
+.related-posts-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 15px;
+}
+
+.related-post-item {
+  background: #f8f9fa;
+  border-radius: 8px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.related-post-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.related-post-item a {
+  display: block;
+  padding: 15px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.related-post-title {
+  display: block;
+  font-weight: 600;
+  color: #0366d6;
+  margin-bottom: 8px;
+  font-size: 0.95em;
+  line-height: 1.4;
+}
+
+.related-post-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8em;
+  color: #666;
+}
+
+.related-post-category {
+  background: #e0e0e0;
+  padding: 2px 8px;
+  border-radius: 4px;
+  text-transform: capitalize;
+}
+
+@media (max-width: 600px) {
+  .related-posts-list {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+<section class="post-comments">
+  <h2>Comments</h2>
+  <script src="https://giscus.app/client.js"
+          data-repo="dss99911/dss99911.github.io"
+          data-repo-id="R_kgDOK1J8gQ"
+          data-category="Announcements"
+          data-category-id="DIC_kwDOK1J8gc4C0Sct"
+          data-mapping="pathname"
+          data-strict="0"
+          data-reactions-enabled="1"
+          data-emit-metadata="0"
+          data-input-position="top"
+          data-theme="preferred_color_scheme"
+          data-lang="ko"
+          data-loading="lazy"
+          crossorigin="anonymous"
+          async>
+  </script>
+</section>
+
+<style>
+.post-comments {
+  margin-top: 60px;
+  padding-top: 30px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.post-comments h2 {
+  margin-bottom: 20px;
+  font-size: 1.5em;
+}
+</style>
+<a class="u-url" href="/blog/security/system/2024/11/30/otp.html" hidden></a>
+</article>
+
+      </div>
+    </main><footer class="site-footer h-card">
+  <data class="u-url" href="/blog/"></data>
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Hyun&#39;s Tech Blog</h2>
+
+    <div class="footer-col-wrapper">
+      <div class="footer-col footer-col-1">
+        <ul class="contact-list">
+          <li class="p-name">Hyun&#39;s Tech Blog</li><li><a class="u-email" href="mailto:dss99911@gmail.com">dss99911@gmail.com</a></li></ul>
+      </div>
+
+      <div class="footer-col footer-col-2"><ul class="social-media-list"><li><a href="https://github.com/dss99911"><svg class="svg-icon"><use xlink:href="/blog/assets/minima-social-icons.svg#github"></use></svg> <span class="username">dss99911</span></a></li></ul>
+</div>
+
+      <div class="footer-col footer-col-3">
+        <p>보안과 AI 활용 팁을 공유하는 Hyun의 기술 블로그. macOS·Linux 보안 모델, 네트워크·인증, 모바일 보안, AI 에이전트 자동화.</p>
+        <p><a href="/blog/privacy-policy/">Privacy Policy</a> · <a href="/blog/contact/">Contact</a></p>
+      </div>
+    </div>
+
+  </div>
+
+</footer>
+</body>
+
+</html>

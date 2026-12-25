@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/x-icon" href="/blog/favicon.ico">
+  <link rel="icon" type="image/png" sizes="512x512" href="/blog/assets/images/favicon-512.png">
+  <link rel="apple-touch-icon" href="/blog/assets/images/favicon-512.png"><!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>YouTube Transcript API를 이용한 Python으로 YouTube 대본 가져오기 | Hyun’s Tech Blog</title>
+<meta name="generator" content="Jekyll v4.3.2" />
+<meta property="og:title" content="YouTube Transcript API를 이용한 Python으로 YouTube 대본 가져오기" />
+<meta property="og:locale" content="ko" />
+<meta name="description" content="Python YouTube Transcript API로 유튜브 자막을 가져오는 방법. Tor Proxy를 이용한 차단 우회 방법과 Docker 구성까지 설명합니다." />
+<meta property="og:description" content="Python YouTube Transcript API로 유튜브 자막을 가져오는 방법. Tor Proxy를 이용한 차단 우회 방법과 Docker 구성까지 설명합니다." />
+<link rel="canonical" href="https://jeonghyeon.kim/blog/tools/python/2025/01/07/youtube-transcript.html" />
+<meta property="og:url" content="https://jeonghyeon.kim/blog/tools/python/2025/01/07/youtube-transcript.html" />
+<meta property="og:site_name" content="Hyun’s Tech Blog" />
+<meta property="og:image" content="https://jeonghyeon.kim/blog/assets/images/posts/thumbnails/2025-01-09-youtube-transcript.png" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2025-01-07T16:57:37+00:00" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta property="twitter:image" content="https://jeonghyeon.kim/blog/assets/images/posts/thumbnails/2025-01-09-youtube-transcript.png" />
+<meta property="twitter:title" content="YouTube Transcript API를 이용한 Python으로 YouTube 대본 가져오기" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2025-01-07T16:57:37+00:00","datePublished":"2025-01-07T16:57:37+00:00","description":"Python YouTube Transcript API로 유튜브 자막을 가져오는 방법. Tor Proxy를 이용한 차단 우회 방법과 Docker 구성까지 설명합니다.","headline":"YouTube Transcript API를 이용한 Python으로 YouTube 대본 가져오기","image":"https://jeonghyeon.kim/blog/assets/images/posts/thumbnails/2025-01-09-youtube-transcript.png","mainEntityOfPage":{"@type":"WebPage","@id":"https://jeonghyeon.kim/blog/tools/python/2025/01/07/youtube-transcript.html"},"url":"https://jeonghyeon.kim/blog/tools/python/2025/01/07/youtube-transcript.html"}</script>
+<!-- End Jekyll SEO tag -->
+<link rel="stylesheet" href="/blog/assets/main.css">
+  <link rel="stylesheet" href="/blog/assets/css/styles.css?v=1798186252"><link type="application/atom+xml" rel="alternate" href="https://jeonghyeon.kim/blog/feed.xml" title="Hyun&apos;s Tech Blog" /><!-- Google AdSense -->
+  <meta name="google-adsense-account" content="ca-pub-9477841224623557">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9477841224623557" crossorigin="anonymous"></script>
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-GHZP83W9JE"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    gtag('config', 'G-GHZP83W9JE');
+  </script>
+
+  <!-- Mermaid Diagram Support -->
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: false });
+
+    // Convert Jekyll code blocks to mermaid diagrams
+    document.addEventListener('DOMContentLoaded', function() {
+      document.querySelectorAll('pre code.language-mermaid, div.language-mermaid pre code').forEach(function(codeBlock) {
+        const container = codeBlock.closest('div.language-mermaid') || codeBlock.parentElement;
+        const pre = document.createElement('pre');
+        pre.className = 'mermaid';
+        pre.textContent = codeBlock.textContent;
+        container.replaceWith(pre);
+      });
+      mermaid.run();
+    });
+  </script>
+</head>
+<body><header class="site-header" role="banner">
+  <div class="wrapper">
+    <a class="site-title" rel="author" href="/blog/">Hyun&#39;s Tech Blog</a>
+
+    <nav class="site-nav">
+      <input type="checkbox" id="nav-trigger" class="nav-trigger" />
+      <label for="nav-trigger">
+        <span class="menu-icon">
+          <svg viewBox="0 0 18 15" width="18px" height="15px">
+            <path d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.032C17.335,0,18,0.665,18,1.484L18,1.484z M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.032C17.335,6.031,18,6.696,18,7.516L18,7.516z M18,13.516C18,14.335,17.335,15,16.516,15H1.484 C0.665,15,0,14.335,0,13.516l0,0c0-0.82,0.665-1.483,1.484-1.483h15.032C17.335,12.031,18,12.695,18,13.516L18,13.516z"/>
+          </svg>
+        </span>
+      </label>
+
+      <div class="trigger">
+        <a class="page-link" href="/blog/search/">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle;">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.35-4.35"></path>
+          </svg>
+        </a><a class="page-link" href="/blog/">Home</a><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                Security
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Mobile/">Mobile</a><a class="dropdown-item" href="/blog/Network/">Network</a><a class="dropdown-item" href="/blog/System/">System</a></div>
+            </div><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                AI
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Llm/">Llm</a></div>
+            </div><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                Android
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Architecture/">Architecture</a></div>
+            </div><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                Tools
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Python/">Python</a></div>
+            </div><a class="page-link" href="/blog/about">About</a><a class="page-link" href="/llm-lab/">LLM Lab</a>
+        <a class="page-link" href="/games/">Games</a>
+      </div>
+    </nav>
+  </div>
+</header>
+<main class="page-content" aria-label="Content">
+      <div class="wrapper">
+        <article class="post h-entry" itemscope itemtype="http://schema.org/BlogPosting">
+
+  <header class="post-header">
+    <h1 class="post-title p-name" itemprop="name headline">YouTube Transcript API를 이용한 Python으로 YouTube 대본 가져오기</h1>
+    <p class="post-meta">
+      <time class="dt-published" datetime="2025-01-07T16:57:37+00:00" itemprop="datePublished">Jan 7, 2025
+      </time></p><div class="post-categories"><a href="/blog/Tools/" class="post-category-badge">Tools</a><span class="category-separator">›</span><a href="/blog/Python/" class="post-category-badge">Python</a></div></header><img src="/blog/assets/images/posts/thumbnails/2025-01-09-youtube-transcript.png" alt="YouTube Transcript API를 이용한 Python으로 YouTube 대본 가져오기" class="post-thumbnail" itemprop="image"><div class="post-content e-content" itemprop="articleBody">
+    <h1 id="youtube-transcript-api를-이용한-python으로-youtube-대본-가져오기">YouTube Transcript API를 이용한 Python으로 YouTube 대본 가져오기</h1>
+
+<p>YouTube Transcript API는 Python에서 YouTube 동영상 대본을 간편하게 가져올 수 있는 라이브러리입니다. 설치와 기본 사용법을 정리하고, 일부 서버 환경에서 만나기 쉬운 차단 이슈와 우회 방법도 함께 다룹니다.</p>
+
+<hr />
+
+<h2 id="1-youtube-transcript-api-설치">1. YouTube Transcript API 설치</h2>
+
+<p>먼저, <code class="language-plaintext highlighter-rouge">youtube-transcript-api</code>를 설치합니다. 아래 명령어를 실행하세요.</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>pip <span class="nb">install </span>youtube-transcript-api
+</code></pre></div></div>
+
+<h2 id="2-간단한-사용-예제">2. 간단한 사용 예제</h2>
+
+<p>YouTube 동영상의 대본을 가져오기 위해, YouTube 동영상 ID를 사용합니다. 동영상 ID는 URL의 v= 뒤에 오는 값입니다. 예를 들어, URL이 https://www.youtube.com/watch?v=abcdefghijk라면 동영상 ID는 abcdefghijk입니다.</p>
+
+<p>다음은 간단한 코드 예제입니다:</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">from</span> <span class="n">youtube_transcript_api</span> <span class="kn">import</span> <span class="n">YouTubeTranscriptApi</span>
+<span class="n">video_id</span> <span class="o">=</span> <span class="sh">"</span><span class="s">abcdefghijk</span><span class="sh">"</span>  <span class="c1"># 여기에 동영상 ID를 입력하세요
+</span><span class="n">transcripts</span> <span class="o">=</span> <span class="n">YouTubeTranscriptApi</span><span class="p">.</span><span class="nf">list_transcripts</span><span class="p">(</span><span class="n">video_id</span><span class="p">)</span>
+
+<span class="n">transcripts</span> <span class="o">=</span> <span class="p">[</span><span class="n">transcript</span><span class="p">.</span><span class="nf">fetch</span><span class="p">()</span> <span class="k">for</span> <span class="n">transcript</span> <span class="ow">in</span> <span class="n">transcripts</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">transcripts</span> <span class="o">=</span> <span class="p">[(</span><span class="sa">f</span><span class="sh">'</span><span class="si">{</span><span class="n">item</span><span class="p">[</span><span class="sh">"</span><span class="s">start</span><span class="sh">"</span><span class="p">]</span><span class="si">}</span><span class="s">s</span><span class="sh">'</span><span class="p">,</span> <span class="n">item</span><span class="p">[</span><span class="sh">"</span><span class="s">text</span><span class="sh">"</span><span class="p">])</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">transcripts</span><span class="p">]</span>
+</code></pre></div></div>
+
+<p>이 코드는 대본을 가져와 시작 시간과 함께 출력합니다.</p>
+
+<h2 id="3-tor-proxy로-이슈-해결하기">3. Tor Proxy로 이슈 해결하기</h2>
+
+<p>youtube-transcript-api를 사용할 때 일부 서버 환경, 특히 AWS EC2 등에서 차단되는 경우가 있습니다. 이를 해결하기 위해 Tor Proxy를 사용할 수 있습니다. Tor는 IP를 변경하면서 프록시 역할을 수행하여 차단 문제를 우회할 수 있습니다.
+또한, 특정 proxy 서비스에 가입할 필요가 없어서, 간단하게 적용 가능합니다.</p>
+
+<h3 id="tor-설치-및-설정">Tor 설치 및 설정</h3>
+
+<p>EC2 또는 로컬 환경에 Tor를 설치하세요.</p>
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nb">sudo </span>apt update
+<span class="nb">sudo </span>apt <span class="nb">install </span>tor <span class="nt">-y</span>
+</code></pre></div></div>
+<p>Tor를 실행하려면 아래 명령어를 입력합니다:</p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>tor
+</code></pre></div></div>
+
+<h3 id="tor-proxy와-youtube-transcript-api-통합">Tor Proxy와 YouTube Transcript API 통합</h3>
+<p>tor의 기본 port는 9050입니다. proxy를 아래와 같이 설정합니다.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">from</span> <span class="n">youtube_transcript_api</span> <span class="kn">import</span> <span class="n">YouTubeTranscriptApi</span>
+<span class="n">video_id</span> <span class="o">=</span> <span class="sh">"</span><span class="s">abcdefghijk</span><span class="sh">"</span>  <span class="c1"># 여기에 동영상 ID를 입력하세요
+</span><span class="n">transcripts</span> <span class="o">=</span> <span class="n">YouTubeTranscriptApi</span><span class="p">.</span><span class="nf">list_transcripts</span><span class="p">(</span><span class="n">video_id</span><span class="p">,</span> <span class="n">proxies</span><span class="o">=</span><span class="p">{</span>
+    <span class="sh">"</span><span class="s">https</span><span class="sh">"</span><span class="p">:</span> <span class="sh">"</span><span class="s">socks5://127.0.0.1:9050</span><span class="sh">"</span><span class="p">,</span>
+    <span class="sh">"</span><span class="s">http</span><span class="sh">"</span><span class="p">:</span> <span class="sh">"</span><span class="s">socks5://127.0.0.1:9050</span><span class="sh">"</span><span class="p">,</span>
+<span class="p">})</span>
+
+<span class="n">transcripts</span> <span class="o">=</span> <span class="p">[</span><span class="n">transcript</span><span class="p">.</span><span class="nf">fetch</span><span class="p">()</span> <span class="k">for</span> <span class="n">transcript</span> <span class="ow">in</span> <span class="n">transcripts</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+<span class="n">transcripts</span> <span class="o">=</span> <span class="p">[(</span><span class="sa">f</span><span class="sh">'</span><span class="si">{</span><span class="n">item</span><span class="p">[</span><span class="sh">"</span><span class="s">start</span><span class="sh">"</span><span class="p">]</span><span class="si">}</span><span class="s">s</span><span class="sh">'</span><span class="p">,</span> <span class="n">item</span><span class="p">[</span><span class="sh">"</span><span class="s">text</span><span class="sh">"</span><span class="p">])</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">transcripts</span><span class="p">]</span>
+<span class="c1"># 실행
+</span>
+</code></pre></div></div>
+
+<h3 id="주의-사항">주의 사항</h3>
+
+<ul>
+  <li>Tor 네트워크는 대규모 API 호출에는 적합하지 않을 수 있습니다. Tor의 정책을 확인해보세요</li>
+  <li>프록시 서버 중 일부는 이미 블럭되었을 수 있습니다. 필요하면 Tor Exit Node를 api호출시마다 변경하여 요청을 분산시킬 수 있습니다. 이 <a href="https://github.com/dss99911/llm-slack-bot/blob/401746c82aca34798e5bb0dc9eba123722b410bd/torrc#L1-L2">설정파일</a>을 참고해주세요.</li>
+</ul>
+
+<h3 id="구현-코드">구현 코드</h3>
+<p>docker compose를 이용하여, Tor Proxy와 YouTube Transcript API를 통합한 코드를 <a href="https://github.com/dss99911/llm-slack-bot">여기</a>에서 확인하실 수 있습니다.</p>
+
+<ul>
+  <li><a href="https://github.com/dss99911/llm-slack-bot/blob/8b178cf8eada582f8cb877f607e2fde5fae54b50/tools/tools.py#L36-L46">youtube transcript api 호출</a></li>
+  <li><a href="https://github.com/dss99911/llm-slack-bot/blob/401746c82aca34798e5bb0dc9eba123722b410bd/docker-compose.yml#L3-L10">Docker compose 설정</a></li>
+  <li><a href="https://github.com/dss99911/llm-slack-bot/blob/401746c82aca34798e5bb0dc9eba123722b410bd/torrc">매번 exit node 변경하는 Tor 설정</a></li>
+</ul>
+
+<hr />
+
+<h2 id="4-다국어-자막-처리">4. 다국어 자막 처리</h2>
+
+<p>YouTube 동영상에는 여러 언어의 자막이 제공되는 경우가 많습니다. API를 통해 사용 가능한 언어를 확인하고, 특정 언어의 자막을 가져오거나 번역할 수 있습니다.</p>
+
+<h3 id="사용-가능한-자막-목록-확인">사용 가능한 자막 목록 확인</h3>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">from</span> <span class="n">youtube_transcript_api</span> <span class="kn">import</span> <span class="n">YouTubeTranscriptApi</span>
+
+<span class="n">video_id</span> <span class="o">=</span> <span class="sh">"</span><span class="s">abcdefghijk</span><span class="sh">"</span>
+<span class="n">transcript_list</span> <span class="o">=</span> <span class="n">YouTubeTranscriptApi</span><span class="p">.</span><span class="nf">list_transcripts</span><span class="p">(</span><span class="n">video_id</span><span class="p">)</span>
+
+<span class="k">for</span> <span class="n">transcript</span> <span class="ow">in</span> <span class="n">transcript_list</span><span class="p">:</span>
+    <span class="nf">print</span><span class="p">(</span><span class="sa">f</span><span class="sh">"</span><span class="s">언어: </span><span class="si">{</span><span class="n">transcript</span><span class="p">.</span><span class="n">language</span><span class="si">}</span><span class="s">, 코드: </span><span class="si">{</span><span class="n">transcript</span><span class="p">.</span><span class="n">language_code</span><span class="si">}</span><span class="sh">"</span><span class="p">)</span>
+    <span class="nf">print</span><span class="p">(</span><span class="sa">f</span><span class="sh">"</span><span class="s">  자동 생성: </span><span class="si">{</span><span class="n">transcript</span><span class="p">.</span><span class="n">is_generated</span><span class="si">}</span><span class="sh">"</span><span class="p">)</span>
+    <span class="nf">print</span><span class="p">(</span><span class="sa">f</span><span class="sh">"</span><span class="s">  번역 가능: </span><span class="si">{</span><span class="n">transcript</span><span class="p">.</span><span class="n">is_translatable</span><span class="si">}</span><span class="sh">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<h3 id="특정-언어-자막-가져오기">특정 언어 자막 가져오기</h3>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># 한국어 자막 가져오기
+</span><span class="n">transcript</span> <span class="o">=</span> <span class="n">transcript_list</span><span class="p">.</span><span class="nf">find_transcript</span><span class="p">([</span><span class="sh">'</span><span class="s">ko</span><span class="sh">'</span><span class="p">])</span>
+<span class="n">data</span> <span class="o">=</span> <span class="n">transcript</span><span class="p">.</span><span class="nf">fetch</span><span class="p">()</span>
+
+<span class="c1"># 한국어가 없으면 영어로 fallback
+</span><span class="n">transcript</span> <span class="o">=</span> <span class="n">transcript_list</span><span class="p">.</span><span class="nf">find_transcript</span><span class="p">([</span><span class="sh">'</span><span class="s">ko</span><span class="sh">'</span><span class="p">,</span> <span class="sh">'</span><span class="s">en</span><span class="sh">'</span><span class="p">])</span>
+<span class="n">data</span> <span class="o">=</span> <span class="n">transcript</span><span class="p">.</span><span class="nf">fetch</span><span class="p">()</span>
+</code></pre></div></div>
+
+<h3 id="자막-번역">자막 번역</h3>
+
+<p>번역을 지원하는 자막이라면 다른 언어로 번역할 수 있습니다.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">transcript</span> <span class="o">=</span> <span class="n">transcript_list</span><span class="p">.</span><span class="nf">find_transcript</span><span class="p">([</span><span class="sh">'</span><span class="s">en</span><span class="sh">'</span><span class="p">])</span>
+<span class="n">translated</span> <span class="o">=</span> <span class="n">transcript</span><span class="p">.</span><span class="nf">translate</span><span class="p">(</span><span class="sh">'</span><span class="s">ko</span><span class="sh">'</span><span class="p">).</span><span class="nf">fetch</span><span class="p">()</span>  <span class="c1"># 영어 → 한국어 번역
+</span></code></pre></div></div>
+
+<hr />
+
+<h2 id="5-자막-데이터-활용-예시">5. 자막 데이터 활용 예시</h2>
+
+<h3 id="순수-텍스트-추출">순수 텍스트 추출</h3>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">transcript_to_text</span><span class="p">(</span><span class="n">transcript_data</span><span class="p">):</span>
+    <span class="sh">"""</span><span class="s">자막 데이터를 순수 텍스트로 변환합니다.</span><span class="sh">"""</span>
+    <span class="k">return</span> <span class="sh">'</span><span class="s"> </span><span class="sh">'</span><span class="p">.</span><span class="nf">join</span><span class="p">(</span><span class="n">item</span><span class="p">[</span><span class="sh">'</span><span class="s">text</span><span class="sh">'</span><span class="p">]</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">transcript_data</span><span class="p">)</span>
+
+<span class="n">text</span> <span class="o">=</span> <span class="nf">transcript_to_text</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+<span class="nf">print</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+</code></pre></div></div>
+
+<h3 id="srt-자막-포맷으로-변환">SRT 자막 포맷으로 변환</h3>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">transcript_to_srt</span><span class="p">(</span><span class="n">transcript_data</span><span class="p">):</span>
+    <span class="sh">"""</span><span class="s">자막 데이터를 SRT 자막 포맷으로 변환합니다.</span><span class="sh">"""</span>
+    <span class="n">srt_lines</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">item</span> <span class="ow">in</span> <span class="nf">enumerate</span><span class="p">(</span><span class="n">transcript_data</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
+        <span class="n">start</span> <span class="o">=</span> <span class="n">item</span><span class="p">[</span><span class="sh">'</span><span class="s">start</span><span class="sh">'</span><span class="p">]</span>
+        <span class="n">duration</span> <span class="o">=</span> <span class="n">item</span><span class="p">.</span><span class="nf">get</span><span class="p">(</span><span class="sh">'</span><span class="s">duration</span><span class="sh">'</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="n">end</span> <span class="o">=</span> <span class="n">start</span> <span class="o">+</span> <span class="n">duration</span>
+
+        <span class="n">start_time</span> <span class="o">=</span> <span class="nf">format_srt_time</span><span class="p">(</span><span class="n">start</span><span class="p">)</span>
+        <span class="n">end_time</span> <span class="o">=</span> <span class="nf">format_srt_time</span><span class="p">(</span><span class="n">end</span><span class="p">)</span>
+
+        <span class="n">srt_lines</span><span class="p">.</span><span class="nf">append</span><span class="p">(</span><span class="sa">f</span><span class="sh">"</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="sh">"</span><span class="p">)</span>
+        <span class="n">srt_lines</span><span class="p">.</span><span class="nf">append</span><span class="p">(</span><span class="sa">f</span><span class="sh">"</span><span class="si">{</span><span class="n">start_time</span><span class="si">}</span><span class="s"> --&gt; </span><span class="si">{</span><span class="n">end_time</span><span class="si">}</span><span class="sh">"</span><span class="p">)</span>
+        <span class="n">srt_lines</span><span class="p">.</span><span class="nf">append</span><span class="p">(</span><span class="n">item</span><span class="p">[</span><span class="sh">'</span><span class="s">text</span><span class="sh">'</span><span class="p">])</span>
+        <span class="n">srt_lines</span><span class="p">.</span><span class="nf">append</span><span class="p">(</span><span class="sh">""</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="sh">'</span><span class="se">\n</span><span class="sh">'</span><span class="p">.</span><span class="nf">join</span><span class="p">(</span><span class="n">srt_lines</span><span class="p">)</span>
+
+<span class="k">def</span> <span class="nf">format_srt_time</span><span class="p">(</span><span class="n">seconds</span><span class="p">):</span>
+    <span class="sh">"""</span><span class="s">초 단위를 SRT 시간 형식으로 변환합니다.</span><span class="sh">"""</span>
+    <span class="n">hours</span> <span class="o">=</span> <span class="nf">int</span><span class="p">(</span><span class="n">seconds</span> <span class="o">//</span> <span class="mi">3600</span><span class="p">)</span>
+    <span class="n">minutes</span> <span class="o">=</span> <span class="nf">int</span><span class="p">((</span><span class="n">seconds</span> <span class="o">%</span> <span class="mi">3600</span><span class="p">)</span> <span class="o">//</span> <span class="mi">60</span><span class="p">)</span>
+    <span class="n">secs</span> <span class="o">=</span> <span class="nf">int</span><span class="p">(</span><span class="n">seconds</span> <span class="o">%</span> <span class="mi">60</span><span class="p">)</span>
+    <span class="n">millis</span> <span class="o">=</span> <span class="nf">int</span><span class="p">((</span><span class="n">seconds</span> <span class="o">%</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="mi">1000</span><span class="p">)</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="sh">"</span><span class="si">{</span><span class="n">hours</span><span class="si">:</span><span class="mi">02</span><span class="n">d</span><span class="si">}</span><span class="s">:</span><span class="si">{</span><span class="n">minutes</span><span class="si">:</span><span class="mi">02</span><span class="n">d</span><span class="si">}</span><span class="s">:</span><span class="si">{</span><span class="n">secs</span><span class="si">:</span><span class="mi">02</span><span class="n">d</span><span class="si">}</span><span class="s">,</span><span class="si">{</span><span class="n">millis</span><span class="si">:</span><span class="mi">03</span><span class="n">d</span><span class="si">}</span><span class="sh">"</span>
+</code></pre></div></div>
+
+<hr />
+
+<h2 id="6-자주-발생하는-문제와-해결-방법">6. 자주 발생하는 문제와 해결 방법</h2>
+
+<h3 id="transcriptsdisabled-에러">TranscriptsDisabled 에러</h3>
+
+<p>일부 동영상은 업로더가 자막을 비활성화한 경우가 있습니다. 이 경우 <code class="language-plaintext highlighter-rouge">TranscriptsDisabled</code> 예외가 발생하며, 업로더가 자막을 활성화하지 않는 한 해결 방법이 없습니다.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">from</span> <span class="n">youtube_transcript_api._errors</span> <span class="kn">import</span> <span class="n">TranscriptsDisabled</span>
+
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">transcripts</span> <span class="o">=</span> <span class="n">YouTubeTranscriptApi</span><span class="p">.</span><span class="nf">list_transcripts</span><span class="p">(</span><span class="n">video_id</span><span class="p">)</span>
+<span class="k">except</span> <span class="n">TranscriptsDisabled</span><span class="p">:</span>
+    <span class="nf">print</span><span class="p">(</span><span class="sh">"</span><span class="s">이 동영상은 자막이 비활성화되어 있습니다.</span><span class="sh">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<h3 id="요청-속도-제한-rate-limiting">요청 속도 제한 (Rate Limiting)</h3>
+
+<p>짧은 시간에 너무 많은 요청을 보내면 YouTube에서 요청을 차단할 수 있습니다. 이를 방지하려면:</p>
+
+<ul>
+  <li><code class="language-plaintext highlighter-rouge">time.sleep()</code>으로 요청 사이에 딜레이를 추가하세요</li>
+  <li>재시도 시 지수 백오프(exponential backoff)를 구현하세요</li>
+  <li>대규모 수집의 경우 위에서 설명한 Tor 프록시 로테이션을 활용하세요</li>
+</ul>
+
+<h3 id="연령-제한-동영상">연령 제한 동영상</h3>
+
+<p>연령 제한이 있는 동영상은 인증 쿠키가 필요할 수 있습니다. 유효한 세션 쿠키를 API에 전달하면 접근할 수 있지만, 쿠키 관리가 추가로 필요합니다.</p>
+
+<hr />
+
+<h2 id="7-대량-자막-수집-아키텍처">7. 대량 자막 수집 아키텍처</h2>
+
+<p>여러 동영상의 자막을 대량으로 수집해야 하는 경우(예: 채널 전체 자막 수집, 연구 목적 데이터 수집), 안정적인 아키텍처가 필요합니다.</p>
+
+<h3 id="큐-기반-처리">큐 기반 처리</h3>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="n">time</span>
+<span class="kn">import</span> <span class="n">random</span>
+<span class="kn">from</span> <span class="n">queue</span> <span class="kn">import</span> <span class="n">Queue</span>
+<span class="kn">from</span> <span class="n">threading</span> <span class="kn">import</span> <span class="n">Thread</span>
+
+<span class="k">class</span> <span class="nc">TranscriptWorker</span><span class="p">(</span><span class="n">Thread</span><span class="p">):</span>
+    <span class="k">def</span> <span class="nf">__init__</span><span class="p">(</span><span class="n">self</span><span class="p">,</span> <span class="n">queue</span><span class="p">,</span> <span class="n">results</span><span class="p">,</span> <span class="n">proxy</span><span class="o">=</span><span class="bp">None</span><span class="p">):</span>
+        <span class="n">Thread</span><span class="p">.</span><span class="nf">__init__</span><span class="p">(</span><span class="n">self</span><span class="p">)</span>
+        <span class="n">self</span><span class="p">.</span><span class="n">queue</span> <span class="o">=</span> <span class="n">queue</span>
+        <span class="n">self</span><span class="p">.</span><span class="n">results</span> <span class="o">=</span> <span class="n">results</span>
+        <span class="n">self</span><span class="p">.</span><span class="n">proxy</span> <span class="o">=</span> <span class="n">proxy</span>
+        <span class="n">self</span><span class="p">.</span><span class="n">daemon</span> <span class="o">=</span> <span class="bp">True</span>
+
+    <span class="k">def</span> <span class="nf">run</span><span class="p">(</span><span class="n">self</span><span class="p">):</span>
+        <span class="k">while</span> <span class="bp">True</span><span class="p">:</span>
+            <span class="n">video_id</span> <span class="o">=</span> <span class="n">self</span><span class="p">.</span><span class="n">queue</span><span class="p">.</span><span class="nf">get</span><span class="p">()</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="n">transcript</span> <span class="o">=</span> <span class="n">self</span><span class="p">.</span><span class="nf">_fetch_transcript</span><span class="p">(</span><span class="n">video_id</span><span class="p">)</span>
+                <span class="n">self</span><span class="p">.</span><span class="n">results</span><span class="p">[</span><span class="n">video_id</span><span class="p">]</span> <span class="o">=</span> <span class="n">transcript</span>
+            <span class="k">except</span> <span class="nb">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+                <span class="n">self</span><span class="p">.</span><span class="n">results</span><span class="p">[</span><span class="n">video_id</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="sh">"</span><span class="s">error</span><span class="sh">"</span><span class="p">:</span> <span class="nf">str</span><span class="p">(</span><span class="n">e</span><span class="p">)}</span>
+            <span class="k">finally</span><span class="p">:</span>
+                <span class="c1"># 요청 간 랜덤 딜레이로 차단 방지
+</span>                <span class="n">time</span><span class="p">.</span><span class="nf">sleep</span><span class="p">(</span><span class="n">random</span><span class="p">.</span><span class="nf">uniform</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">3.0</span><span class="p">))</span>
+                <span class="n">self</span><span class="p">.</span><span class="n">queue</span><span class="p">.</span><span class="nf">task_done</span><span class="p">()</span>
+
+    <span class="k">def</span> <span class="nf">_fetch_transcript</span><span class="p">(</span><span class="n">self</span><span class="p">,</span> <span class="n">video_id</span><span class="p">):</span>
+        <span class="n">proxies</span> <span class="o">=</span> <span class="bp">None</span>
+        <span class="k">if</span> <span class="n">self</span><span class="p">.</span><span class="n">proxy</span><span class="p">:</span>
+            <span class="n">proxies</span> <span class="o">=</span> <span class="p">{</span>
+                <span class="sh">"</span><span class="s">https</span><span class="sh">"</span><span class="p">:</span> <span class="n">self</span><span class="p">.</span><span class="n">proxy</span><span class="p">,</span>
+                <span class="sh">"</span><span class="s">http</span><span class="sh">"</span><span class="p">:</span> <span class="n">self</span><span class="p">.</span><span class="n">proxy</span><span class="p">,</span>
+            <span class="p">}</span>
+
+        <span class="n">transcript_list</span> <span class="o">=</span> <span class="n">YouTubeTranscriptApi</span><span class="p">.</span><span class="nf">list_transcripts</span><span class="p">(</span>
+            <span class="n">video_id</span><span class="p">,</span> <span class="n">proxies</span><span class="o">=</span><span class="n">proxies</span>
+        <span class="p">)</span>
+        <span class="n">transcript</span> <span class="o">=</span> <span class="nf">list</span><span class="p">(</span><span class="n">transcript_list</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="k">return</span> <span class="n">transcript</span><span class="p">.</span><span class="nf">fetch</span><span class="p">()</span>
+</code></pre></div></div>
+
+<h3 id="재시도-로직과-지수-백오프">재시도 로직과 지수 백오프</h3>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">import</span> <span class="n">time</span>
+<span class="kn">from</span> <span class="n">youtube_transcript_api</span> <span class="kn">import</span> <span class="n">YouTubeTranscriptApi</span>
+
+<span class="k">def</span> <span class="nf">fetch_with_retry</span><span class="p">(</span><span class="n">video_id</span><span class="p">,</span> <span class="n">max_retries</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">base_delay</span><span class="o">=</span><span class="mf">1.0</span><span class="p">):</span>
+    <span class="sh">"""</span><span class="s">지수 백오프를 적용한 재시도 로직</span><span class="sh">"""</span>
+    <span class="k">for</span> <span class="n">attempt</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="n">max_retries</span><span class="p">):</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">transcripts</span> <span class="o">=</span> <span class="n">YouTubeTranscriptApi</span><span class="p">.</span><span class="nf">list_transcripts</span><span class="p">(</span><span class="n">video_id</span><span class="p">)</span>
+            <span class="k">return</span> <span class="p">[</span><span class="n">t</span><span class="p">.</span><span class="nf">fetch</span><span class="p">()</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">transcripts</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+        <span class="k">except</span> <span class="nb">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">attempt</span> <span class="o">==</span> <span class="n">max_retries</span> <span class="o">-</span> <span class="mi">1</span><span class="p">:</span>
+                <span class="k">raise</span>
+            <span class="n">delay</span> <span class="o">=</span> <span class="n">base_delay</span> <span class="o">*</span> <span class="p">(</span><span class="mi">2</span> <span class="o">**</span> <span class="n">attempt</span><span class="p">)</span> <span class="o">+</span> <span class="n">random</span><span class="p">.</span><span class="nf">uniform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="nf">print</span><span class="p">(</span><span class="sa">f</span><span class="sh">"</span><span class="s">Attempt </span><span class="si">{</span><span class="n">attempt</span> <span class="o">+</span> <span class="mi">1</span><span class="si">}</span><span class="s"> failed: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s">. Retrying in </span><span class="si">{</span><span class="n">delay</span><span class="si">:</span><span class="p">.</span><span class="mi">1</span><span class="n">f</span><span class="si">}</span><span class="s">s</span><span class="sh">"</span><span class="p">)</span>
+            <span class="n">time</span><span class="p">.</span><span class="nf">sleep</span><span class="p">(</span><span class="n">delay</span><span class="p">)</span>
+</code></pre></div></div>
+
+<hr />
+
+<h2 id="8-자막-데이터를-활용한-실전-프로젝트">8. 자막 데이터를 활용한 실전 프로젝트</h2>
+
+<h3 id="영상-요약-자동화">영상 요약 자동화</h3>
+
+<p>YouTube 자막을 가져와서 LLM(대규모 언어 모델)으로 요약하는 파이프라인을 구축할 수 있습니다.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="kn">from</span> <span class="n">youtube_transcript_api</span> <span class="kn">import</span> <span class="n">YouTubeTranscriptApi</span>
+<span class="kn">import</span> <span class="n">openai</span>
+
+<span class="k">def</span> <span class="nf">summarize_video</span><span class="p">(</span><span class="n">video_id</span><span class="p">):</span>
+    <span class="c1"># 1. 자막 가져오기
+</span>    <span class="n">transcript_list</span> <span class="o">=</span> <span class="n">YouTubeTranscriptApi</span><span class="p">.</span><span class="nf">list_transcripts</span><span class="p">(</span><span class="n">video_id</span><span class="p">)</span>
+    <span class="n">transcript</span> <span class="o">=</span> <span class="nf">list</span><span class="p">(</span><span class="n">transcript_list</span><span class="p">)[</span><span class="mi">0</span><span class="p">].</span><span class="nf">fetch</span><span class="p">()</span>
+
+    <span class="c1"># 2. 텍스트 추출
+</span>    <span class="n">full_text</span> <span class="o">=</span> <span class="sh">'</span><span class="s"> </span><span class="sh">'</span><span class="p">.</span><span class="nf">join</span><span class="p">(</span><span class="n">item</span><span class="p">[</span><span class="sh">'</span><span class="s">text</span><span class="sh">'</span><span class="p">]</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">transcript</span><span class="p">)</span>
+
+    <span class="c1"># 3. LLM으로 요약 (예: OpenAI API)
+</span>    <span class="n">response</span> <span class="o">=</span> <span class="n">openai</span><span class="p">.</span><span class="n">ChatCompletion</span><span class="p">.</span><span class="nf">create</span><span class="p">(</span>
+        <span class="n">model</span><span class="o">=</span><span class="sh">"</span><span class="s">gpt-4</span><span class="sh">"</span><span class="p">,</span>
+        <span class="n">messages</span><span class="o">=</span><span class="p">[</span>
+            <span class="p">{</span><span class="sh">"</span><span class="s">role</span><span class="sh">"</span><span class="p">:</span> <span class="sh">"</span><span class="s">system</span><span class="sh">"</span><span class="p">,</span> <span class="sh">"</span><span class="s">content</span><span class="sh">"</span><span class="p">:</span> <span class="sh">"</span><span class="s">다음 YouTube 영상 자막을 간결하게 요약해주세요.</span><span class="sh">"</span><span class="p">},</span>
+            <span class="p">{</span><span class="sh">"</span><span class="s">role</span><span class="sh">"</span><span class="p">:</span> <span class="sh">"</span><span class="s">user</span><span class="sh">"</span><span class="p">,</span> <span class="sh">"</span><span class="s">content</span><span class="sh">"</span><span class="p">:</span> <span class="n">full_text</span><span class="p">[:</span><span class="mi">4000</span><span class="p">]}</span>  <span class="c1"># 토큰 제한 고려
+</span>        <span class="p">]</span>
+    <span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">response</span><span class="p">.</span><span class="n">choices</span><span class="p">[</span><span class="mi">0</span><span class="p">].</span><span class="n">message</span><span class="p">.</span><span class="n">content</span>
+</code></pre></div></div>
+
+<h3 id="키워드-타임스탬프-검색">키워드 타임스탬프 검색</h3>
+
+<p>특정 키워드가 등장하는 시점을 찾는 기능도 유용합니다.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">find_keyword_timestamps</span><span class="p">(</span><span class="n">transcript_data</span><span class="p">,</span> <span class="n">keyword</span><span class="p">):</span>
+    <span class="sh">"""</span><span class="s">자막에서 키워드가 등장하는 시점을 모두 찾습니다.</span><span class="sh">"""</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">keyword_lower</span> <span class="o">=</span> <span class="n">keyword</span><span class="p">.</span><span class="nf">lower</span><span class="p">()</span>
+
+    <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">transcript_data</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">keyword_lower</span> <span class="ow">in</span> <span class="n">item</span><span class="p">[</span><span class="sh">'</span><span class="s">text</span><span class="sh">'</span><span class="p">].</span><span class="nf">lower</span><span class="p">():</span>
+            <span class="n">minutes</span> <span class="o">=</span> <span class="nf">int</span><span class="p">(</span><span class="n">item</span><span class="p">[</span><span class="sh">'</span><span class="s">start</span><span class="sh">'</span><span class="p">]</span> <span class="o">//</span> <span class="mi">60</span><span class="p">)</span>
+            <span class="n">seconds</span> <span class="o">=</span> <span class="nf">int</span><span class="p">(</span><span class="n">item</span><span class="p">[</span><span class="sh">'</span><span class="s">start</span><span class="sh">'</span><span class="p">]</span> <span class="o">%</span> <span class="mi">60</span><span class="p">)</span>
+            <span class="n">results</span><span class="p">.</span><span class="nf">append</span><span class="p">({</span>
+                <span class="sh">'</span><span class="s">time</span><span class="sh">'</span><span class="p">:</span> <span class="sa">f</span><span class="sh">"</span><span class="si">{</span><span class="n">minutes</span><span class="si">:</span><span class="mi">02</span><span class="n">d</span><span class="si">}</span><span class="s">:</span><span class="si">{</span><span class="n">seconds</span><span class="si">:</span><span class="mi">02</span><span class="n">d</span><span class="si">}</span><span class="sh">"</span><span class="p">,</span>
+                <span class="sh">'</span><span class="s">start</span><span class="sh">'</span><span class="p">:</span> <span class="n">item</span><span class="p">[</span><span class="sh">'</span><span class="s">start</span><span class="sh">'</span><span class="p">],</span>
+                <span class="sh">'</span><span class="s">text</span><span class="sh">'</span><span class="p">:</span> <span class="n">item</span><span class="p">[</span><span class="sh">'</span><span class="s">text</span><span class="sh">'</span><span class="p">]</span>
+            <span class="p">})</span>
+
+    <span class="k">return</span> <span class="n">results</span>
+
+<span class="c1"># 사용 예시
+</span><span class="n">timestamps</span> <span class="o">=</span> <span class="nf">find_keyword_timestamps</span><span class="p">(</span><span class="n">transcript_data</span><span class="p">,</span> <span class="sh">"</span><span class="s">machine learning</span><span class="sh">"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">ts</span> <span class="ow">in</span> <span class="n">timestamps</span><span class="p">:</span>
+    <span class="nf">print</span><span class="p">(</span><span class="sa">f</span><span class="sh">"</span><span class="s">[</span><span class="si">{</span><span class="n">ts</span><span class="p">[</span><span class="sh">'</span><span class="s">time</span><span class="sh">'</span><span class="p">]</span><span class="si">}</span><span class="s">] </span><span class="si">{</span><span class="n">ts</span><span class="p">[</span><span class="sh">'</span><span class="s">text</span><span class="sh">'</span><span class="p">]</span><span class="si">}</span><span class="sh">"</span><span class="p">)</span>
+</code></pre></div></div>
+
+<hr />
+
+<h2 id="9-docker-compose를-이용한-tor-프록시-구성">9. Docker Compose를 이용한 Tor 프록시 구성</h2>
+
+<p>프로덕션 환경에서 Tor 프록시를 안정적으로 운영하려면 Docker Compose를 활용하는 것이 좋습니다.</p>
+
+<h3 id="docker-composeyml-예시">docker-compose.yml 예시</h3>
+
+<div class="language-yaml highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="na">version</span><span class="pi">:</span> <span class="s1">'</span><span class="s">3.8'</span>
+<span class="na">services</span><span class="pi">:</span>
+  <span class="na">tor</span><span class="pi">:</span>
+    <span class="na">image</span><span class="pi">:</span> <span class="s">dperson/torproxy</span>
+    <span class="na">restart</span><span class="pi">:</span> <span class="s">always</span>
+    <span class="na">ports</span><span class="pi">:</span>
+      <span class="pi">-</span> <span class="s2">"</span><span class="s">9050:9050"</span>    <span class="c1"># SOCKS5 프록시</span>
+      <span class="pi">-</span> <span class="s2">"</span><span class="s">9051:9051"</span>    <span class="c1"># 제어 포트</span>
+    <span class="na">environment</span><span class="pi">:</span>
+      <span class="pi">-</span> <span class="s">TOR_NewCircuitPeriod=30</span>    <span class="c1"># 30초마다 새 회로 생성</span>
+      <span class="pi">-</span> <span class="s">TOR_MaxCircuitDirtiness=60</span> <span class="c1"># 60초 후 회로 교체</span>
+
+  <span class="na">transcript-worker</span><span class="pi">:</span>
+    <span class="na">build</span><span class="pi">:</span> <span class="s">.</span>
+    <span class="na">depends_on</span><span class="pi">:</span>
+      <span class="pi">-</span> <span class="s">tor</span>
+    <span class="na">environment</span><span class="pi">:</span>
+      <span class="pi">-</span> <span class="s">TOR_PROXY=socks5://tor:9050</span>
+    <span class="na">volumes</span><span class="pi">:</span>
+      <span class="pi">-</span> <span class="s">./data:/app/data</span>
+</code></pre></div></div>
+
+<p>이 구성에서는 Tor 프록시가 별도 컨테이너로 실행되고, transcript-worker가 이를 통해 YouTube에 접속합니다. <code class="language-plaintext highlighter-rouge">NewCircuitPeriod</code>와 <code class="language-plaintext highlighter-rouge">MaxCircuitDirtiness</code> 설정으로 IP를 주기적으로 변경하여 차단을 방지합니다.</p>
+
+  </div>
+
+
+
+
+
+
+<div class="related-posts">
+  <h2>Related Posts</h2>
+  <ul class="related-posts-list">
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+
+    
+      
+        
+          <li class="related-post-item">
+            <a href="/blog/ai/llm/2026/12/25/llm-visual-lab.html">
+              <span class="related-post-title">브라우저에서 LLM을 직접 학습시켜 보는 학습실: 토크나이저부터 이미지 생성까지 20개 장</span>
+              <span class="related-post-meta">
+                <span class="related-post-category">ai</span>
+                <span class="related-post-date">2026-12-25</span>
+              </span>
+            </a>
+          </li>
+        
+      
+        
+          <li class="related-post-item">
+            <a href="/blog/ai/llm/2026/12/08/llm-study-11-public-models.html">
+              <span class="related-post-title">맥북에서 LLM 직접 학습하기 11 — 공개 모델에 RL 과 증류: TRL GRPO, 360M → 135M</span>
+              <span class="related-post-meta">
+                <span class="related-post-category">ai</span>
+                <span class="related-post-date">2026-12-08</span>
+              </span>
+            </a>
+          </li>
+        
+      
+        
+          <li class="related-post-item">
+            <a href="/blog/ai/llm/2026/12/08/llm-study-10-rlhf.html">
+              <span class="related-post-title">맥북에서 LLM 직접 학습하기 10 — RLHF: 보상 모델과 보상 해킹</span>
+              <span class="related-post-meta">
+                <span class="related-post-category">ai</span>
+                <span class="related-post-date">2026-12-08</span>
+              </span>
+            </a>
+          </li>
+        
+      
+        
+          <li class="related-post-item">
+            <a href="/blog/ai/llm/2026/12/08/llm-study-09-dpo.html">
+              <span class="related-post-title">맥북에서 LLM 직접 학습하기 9 — DPO: 좋은 답·나쁜 답 쌍으로 학습하기</span>
+              <span class="related-post-meta">
+                <span class="related-post-category">ai</span>
+                <span class="related-post-date">2026-12-08</span>
+              </span>
+            </a>
+          </li>
+        
+      
+    
+  </ul>
+</div>
+
+<style>
+.related-posts {
+  margin-top: 50px;
+  padding-top: 30px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.related-posts h2 {
+  margin-bottom: 20px;
+  font-size: 1.4em;
+  color: #333;
+}
+
+.related-posts-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 15px;
+}
+
+.related-post-item {
+  background: #f8f9fa;
+  border-radius: 8px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.related-post-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.related-post-item a {
+  display: block;
+  padding: 15px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.related-post-title {
+  display: block;
+  font-weight: 600;
+  color: #0366d6;
+  margin-bottom: 8px;
+  font-size: 0.95em;
+  line-height: 1.4;
+}
+
+.related-post-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8em;
+  color: #666;
+}
+
+.related-post-category {
+  background: #e0e0e0;
+  padding: 2px 8px;
+  border-radius: 4px;
+  text-transform: capitalize;
+}
+
+@media (max-width: 600px) {
+  .related-posts-list {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+<section class="post-comments">
+  <h2>Comments</h2>
+  <script src="https://giscus.app/client.js"
+          data-repo="dss99911/dss99911.github.io"
+          data-repo-id="R_kgDOK1J8gQ"
+          data-category="Announcements"
+          data-category-id="DIC_kwDOK1J8gc4C0Sct"
+          data-mapping="pathname"
+          data-strict="0"
+          data-reactions-enabled="1"
+          data-emit-metadata="0"
+          data-input-position="top"
+          data-theme="preferred_color_scheme"
+          data-lang="ko"
+          data-loading="lazy"
+          crossorigin="anonymous"
+          async>
+  </script>
+</section>
+
+<style>
+.post-comments {
+  margin-top: 60px;
+  padding-top: 30px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.post-comments h2 {
+  margin-bottom: 20px;
+  font-size: 1.5em;
+}
+</style>
+<a class="u-url" href="/blog/tools/python/2025/01/07/youtube-transcript.html" hidden></a>
+</article>
+
+      </div>
+    </main><footer class="site-footer h-card">
+  <data class="u-url" href="/blog/"></data>
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Hyun&#39;s Tech Blog</h2>
+
+    <div class="footer-col-wrapper">
+      <div class="footer-col footer-col-1">
+        <ul class="contact-list">
+          <li class="p-name">Hyun&#39;s Tech Blog</li><li><a class="u-email" href="mailto:dss99911@gmail.com">dss99911@gmail.com</a></li></ul>
+      </div>
+
+      <div class="footer-col footer-col-2"><ul class="social-media-list"><li><a href="https://github.com/dss99911"><svg class="svg-icon"><use xlink:href="/blog/assets/minima-social-icons.svg#github"></use></svg> <span class="username">dss99911</span></a></li></ul>
+</div>
+
+      <div class="footer-col footer-col-3">
+        <p>보안과 AI 활용 팁을 공유하는 Hyun의 기술 블로그. macOS·Linux 보안 모델, 네트워크·인증, 모바일 보안, AI 에이전트 자동화.</p>
+        <p><a href="/blog/privacy-policy/">Privacy Policy</a> · <a href="/blog/contact/">Contact</a></p>
+      </div>
+    </div>
+
+  </div>
+
+</footer>
+</body>
+
+</html>

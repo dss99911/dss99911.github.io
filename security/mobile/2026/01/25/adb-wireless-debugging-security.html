@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/x-icon" href="/blog/favicon.ico">
+  <link rel="icon" type="image/png" sizes="512x512" href="/blog/assets/images/favicon-512.png">
+  <link rel="apple-touch-icon" href="/blog/assets/images/favicon-512.png"><!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>Android ADB 무선 디버깅 완전 정리 - 보안 모델과 현실적인 대응 전략 | Hyun’s Tech Blog</title>
+<meta name="generator" content="Jekyll v4.3.2" />
+<meta property="og:title" content="Android ADB 무선 디버깅 완전 정리 - 보안 모델과 현실적인 대응 전략" />
+<meta property="og:locale" content="ko" />
+<meta name="description" content="ADB 무선 디버깅의 내부 동작 방식과 보안 모델을 깊이 파헤쳐봅니다. adb tcpip, Wireless Debugging의 차이점과 보안 위험성, 그리고 현실적인 대응 전략까지 정리합니다." />
+<meta property="og:description" content="ADB 무선 디버깅의 내부 동작 방식과 보안 모델을 깊이 파헤쳐봅니다. adb tcpip, Wireless Debugging의 차이점과 보안 위험성, 그리고 현실적인 대응 전략까지 정리합니다." />
+<link rel="canonical" href="https://jeonghyeon.kim/blog/security/mobile/2026/01/25/adb-wireless-debugging-security.html" />
+<meta property="og:url" content="https://jeonghyeon.kim/blog/security/mobile/2026/01/25/adb-wireless-debugging-security.html" />
+<meta property="og:site_name" content="Hyun’s Tech Blog" />
+<meta property="og:image" content="https://jeonghyeon.kim/blog/assets/images/posts/thumbnails/2026-01-25-adb-wireless-debugging-security.png" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2026-01-25T00:00:00+00:00" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta property="twitter:image" content="https://jeonghyeon.kim/blog/assets/images/posts/thumbnails/2026-01-25-adb-wireless-debugging-security.png" />
+<meta property="twitter:title" content="Android ADB 무선 디버깅 완전 정리 - 보안 모델과 현실적인 대응 전략" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2026-01-25T00:00:00+00:00","datePublished":"2026-01-25T00:00:00+00:00","description":"ADB 무선 디버깅의 내부 동작 방식과 보안 모델을 깊이 파헤쳐봅니다. adb tcpip, Wireless Debugging의 차이점과 보안 위험성, 그리고 현실적인 대응 전략까지 정리합니다.","headline":"Android ADB 무선 디버깅 완전 정리 - 보안 모델과 현실적인 대응 전략","image":"https://jeonghyeon.kim/blog/assets/images/posts/thumbnails/2026-01-25-adb-wireless-debugging-security.png","mainEntityOfPage":{"@type":"WebPage","@id":"https://jeonghyeon.kim/blog/security/mobile/2026/01/25/adb-wireless-debugging-security.html"},"url":"https://jeonghyeon.kim/blog/security/mobile/2026/01/25/adb-wireless-debugging-security.html"}</script>
+<!-- End Jekyll SEO tag -->
+<link rel="stylesheet" href="/blog/assets/main.css">
+  <link rel="stylesheet" href="/blog/assets/css/styles.css?v=1798186252"><link type="application/atom+xml" rel="alternate" href="https://jeonghyeon.kim/blog/feed.xml" title="Hyun&apos;s Tech Blog" /><!-- Google AdSense -->
+  <meta name="google-adsense-account" content="ca-pub-9477841224623557">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9477841224623557" crossorigin="anonymous"></script>
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-GHZP83W9JE"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    gtag('config', 'G-GHZP83W9JE');
+  </script>
+
+  <!-- Mermaid Diagram Support -->
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: false });
+
+    // Convert Jekyll code blocks to mermaid diagrams
+    document.addEventListener('DOMContentLoaded', function() {
+      document.querySelectorAll('pre code.language-mermaid, div.language-mermaid pre code').forEach(function(codeBlock) {
+        const container = codeBlock.closest('div.language-mermaid') || codeBlock.parentElement;
+        const pre = document.createElement('pre');
+        pre.className = 'mermaid';
+        pre.textContent = codeBlock.textContent;
+        container.replaceWith(pre);
+      });
+      mermaid.run();
+    });
+  </script>
+</head>
+<body><header class="site-header" role="banner">
+  <div class="wrapper">
+    <a class="site-title" rel="author" href="/blog/">Hyun&#39;s Tech Blog</a>
+
+    <nav class="site-nav">
+      <input type="checkbox" id="nav-trigger" class="nav-trigger" />
+      <label for="nav-trigger">
+        <span class="menu-icon">
+          <svg viewBox="0 0 18 15" width="18px" height="15px">
+            <path d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.032C17.335,0,18,0.665,18,1.484L18,1.484z M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.032C17.335,6.031,18,6.696,18,7.516L18,7.516z M18,13.516C18,14.335,17.335,15,16.516,15H1.484 C0.665,15,0,14.335,0,13.516l0,0c0-0.82,0.665-1.483,1.484-1.483h15.032C17.335,12.031,18,12.695,18,13.516L18,13.516z"/>
+          </svg>
+        </span>
+      </label>
+
+      <div class="trigger">
+        <a class="page-link" href="/blog/search/">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle;">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.35-4.35"></path>
+          </svg>
+        </a><a class="page-link" href="/blog/">Home</a><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                Security
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Mobile/">Mobile</a><a class="dropdown-item" href="/blog/Network/">Network</a><a class="dropdown-item" href="/blog/System/">System</a></div>
+            </div><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                AI
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Llm/">Llm</a></div>
+            </div><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                Android
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Architecture/">Architecture</a></div>
+            </div><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                Tools
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Python/">Python</a></div>
+            </div><a class="page-link" href="/blog/about">About</a><a class="page-link" href="/llm-lab/">LLM Lab</a>
+        <a class="page-link" href="/games/">Games</a>
+      </div>
+    </nav>
+  </div>
+</header>
+<main class="page-content" aria-label="Content">
+      <div class="wrapper">
+        <article class="post h-entry" itemscope itemtype="http://schema.org/BlogPosting">
+
+  <header class="post-header">
+    <h1 class="post-title p-name" itemprop="name headline">Android ADB 무선 디버깅 완전 정리 - 보안 모델과 현실적인 대응 전략</h1>
+    <p class="post-meta">
+      <time class="dt-published" datetime="2026-01-25T00:00:00+00:00" itemprop="datePublished">Jan 25, 2026
+      </time></p><div class="post-categories"><a href="/blog/Security/" class="post-category-badge">Security</a><span class="category-separator">›</span><a href="/blog/Mobile/" class="post-category-badge">Mobile</a></div></header><img src="/blog/assets/images/posts/thumbnails/2026-01-25-adb-wireless-debugging-security.png" alt="Android ADB 무선 디버깅 완전 정리 - 보안 모델과 현실적인 대응 전략" class="post-thumbnail" itemprop="image"><div class="post-content e-content" itemprop="articleBody">
+    <p>Android 개발을 하다 보면 <strong>무선 ADB (<code class="language-plaintext highlighter-rouge">adb tcpip</code> / <code class="language-plaintext highlighter-rouge">adb connect</code>)</strong> 는 한 번 쓰면 다시 케이블로 돌아가기 힘든 기능입니다.</p>
+
+<p>하지만 항상 따라오는 질문이 있습니다.</p>
+
+<blockquote>
+  <p>“이거… 보안적으로 괜찮은가?”</p>
+</blockquote>
+
+<p>이 글은 단순 사용법을 넘어, <strong>ADB 무선 디버깅의 내부 동작 방식과 보안 모델을 끝까지 파본 정리</strong>입니다.</p>
+
+<h2 id="목차">목차</h2>
+<ol>
+  <li><a href="#1-adb-무선-디버깅의-두-가지-방식">ADB 무선 디버깅의 두 가지 방식</a></li>
+  <li><a href="#2-adb-tcpip-포트는-언제-열리는가">adb tcpip 포트는 언제 열리는가?</a></li>
+  <li><a href="#3-android-ip-주소-알아내는-방법">Android IP 주소 알아내는 방법</a></li>
+  <li><a href="#4-adb-인증-모델-이해하기">ADB 인증 모델 이해하기</a></li>
+  <li><a href="#5-보안적으로-위험한-상황-분석">보안적으로 위험한 상황 분석</a></li>
+  <li><a href="#6-무선-adb-연결-종료-방법">무선 ADB 연결 종료 방법</a></li>
+  <li><a href="#7-adb-key-관리-전략">ADB Key 관리 전략</a></li>
+  <li><a href="#8-현실적인-최종-권장안">현실적인 최종 권장안</a></li>
+</ol>
+
+<hr />
+
+<h2 id="1-adb-무선-디버깅의-두-가지-방식">1. ADB 무선 디버깅의 두 가지 방식</h2>
+
+<p>ADB에는 <strong>두 가지 무선 연결 방식</strong>이 있습니다.</p>
+
+<h3 id="legacy-방식-adb-tcpip">Legacy 방식 (<code class="language-plaintext highlighter-rouge">adb tcpip</code>)</h3>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>adb tcpip 5555
+adb connect &lt;IP&gt;:5555
+</code></pre></div></div>
+
+<ul>
+  <li>Android 10 이하 기본 방식</li>
+  <li>Android 11+에서도 <strong>호환 유지</strong></li>
+  <li>USB로 <strong>최초 1회 인증</strong> 필요</li>
+  <li>이후 <code class="language-plaintext highlighter-rouge">adbd</code>가 TCP 포트(기본 5555) 리슨</li>
+</ul>
+
+<h3 id="wireless-debugging-android-11">Wireless Debugging (Android 11+)</h3>
+
+<p>Android 11부터 도입된 새로운 방식입니다.</p>
+
+<p><strong>설정 방법:</strong></p>
+<ol>
+  <li>개발자 옵션 → <strong>무선 디버깅</strong> 활성화</li>
+  <li><strong>페어링 코드로 기기 페어링</strong> 선택</li>
+  <li>PC에서 <code class="language-plaintext highlighter-rouge">adb pair &lt;IP&gt;:&lt;pairing-port&gt;</code> 실행</li>
+  <li>6자리 페어링 코드 입력</li>
+  <li>이후 <code class="language-plaintext highlighter-rouge">adb connect &lt;IP&gt;:&lt;port&gt;</code> 로 연결</li>
+</ol>
+
+<p><strong>특징:</strong></p>
+<ul>
+  <li>QR 코드 / 페어링 코드 기반 인증</li>
+  <li>세션 기반 인증 (네트워크 변경 시 자동 무효화)</li>
+  <li>보안적으로 더 강함</li>
+  <li>매번 새로운 포트 번호 할당</li>
+</ul>
+
+<h3 id="두-방식의-비교">두 방식의 비교</h3>
+
+<pre><code class="language-mermaid">flowchart TB
+    subgraph Legacy["Legacy (adb tcpip)"]
+        L1[USB 연결] --&gt; L2[USB 디버깅 승인]
+        L2 --&gt; L3[adb tcpip 5555]
+        L3 --&gt; L4[고정 포트 5555 리슨]
+        L4 --&gt; L5[adb connect IP:5555]
+    end
+
+    subgraph Wireless["Wireless Debugging (Android 11+)"]
+        W1[개발자 옵션] --&gt; W2[무선 디버깅 ON]
+        W2 --&gt; W3[페어링 코드 생성]
+        W3 --&gt; W4[adb pair IP:port]
+        W4 --&gt; W5[코드 입력]
+        W5 --&gt; W6[adb connect IP:port]
+    end
+
+    Legacy --&gt; |재부팅 시| OFF1[연결 해제]
+    Wireless --&gt; |네트워크 변경 시| OFF2[자동 무효화]
+</code></pre>
+
+<blockquote>
+  <p><strong>Note:</strong> 샤오미(MIUI / HyperOS)는 핫스팟 ON 시 Wireless Debugging을 비활성화하는 경우가 많아 현실적으로 <code class="language-plaintext highlighter-rouge">adb tcpip</code>만 가능한 경우가 있습니다.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="2-adb-tcpip-포트는-언제-열리는가">2. adb tcpip 포트는 언제 열리는가?</h2>
+
+<p>아주 중요한 사실:</p>
+
+<blockquote>
+  <p><strong>adb tcpip 포트는 USB로 이미 신뢰된 상태에서만 열 수 있습니다</strong></p>
+</blockquote>
+
+<pre><code class="language-mermaid">sequenceDiagram
+    participant PC
+    participant Android
+
+    Note over PC,Android: USB 연결 필요
+    PC-&gt;&gt;Android: USB 연결
+    Android-&gt;&gt;PC: RSA 키 인증 요청
+    PC-&gt;&gt;Android: 공개키 전송
+    Android-&gt;&gt;Android: 사용자 승인 팝업
+    Android-&gt;&gt;PC: 승인 완료
+
+    Note over PC,Android: 이제 tcpip 가능
+    PC-&gt;&gt;Android: adb tcpip 5555
+    Android-&gt;&gt;Android: adbd가 TCP 5555 리슨 시작
+    PC-&gt;&gt;Android: adb connect IP:5555
+    Android-&gt;&gt;PC: 연결 성공 (이미 승인된 키)
+</code></pre>
+
+<p><strong>이건 의도된 보안 설계입니다:</strong></p>
+
+<ul>
+  <li>USB 연결 없이 단말 단독으로 포트 개방 불가</li>
+  <li>Wi-Fi만 연결된 상태에서 <code class="language-plaintext highlighter-rouge">adb tcpip</code> 실행 불가</li>
+  <li>USB 연결 + USB debugging 승인 <strong>필수</strong></li>
+</ul>
+
+<hr />
+
+<h2 id="3-android-ip-주소-알아내는-방법">3. Android IP 주소 알아내는 방법</h2>
+
+<h3 id="방법-1-설정-화면-가장-쉬움">방법 1. 설정 화면 (가장 쉬움)</h3>
+
+<ol>
+  <li><strong>설정 → Wi-Fi</strong> 이동</li>
+  <li>현재 연결된 네트워크 선택</li>
+  <li>IP 주소 확인</li>
+</ol>
+
+<p>예시:</p>
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>192.168.0.23
+10.16.8.147
+</code></pre></div></div>
+
+<h3 id="방법-2-adb-명령어-usb-연결-상태">방법 2. adb 명령어 (USB 연결 상태)</h3>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># Wi-Fi 연결 시</span>
+adb shell ip addr show wlan0
+
+<span class="c"># 핫스팟 사용 중일 때</span>
+adb shell ip addr show ap0
+</code></pre></div></div>
+
+<h3 id="네트워크-인터페이스-정리">네트워크 인터페이스 정리</h3>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: center">인터페이스</th>
+      <th style="text-align: center">의미</th>
+      <th style="text-align: center">ADB 연결 가능</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: center"><code class="language-plaintext highlighter-rouge">wlan0</code></td>
+      <td style="text-align: center">Wi-Fi</td>
+      <td style="text-align: center">O</td>
+    </tr>
+    <tr>
+      <td style="text-align: center"><code class="language-plaintext highlighter-rouge">ap0</code></td>
+      <td style="text-align: center">핫스팟</td>
+      <td style="text-align: center">O</td>
+    </tr>
+    <tr>
+      <td style="text-align: center"><code class="language-plaintext highlighter-rouge">ccmni*</code>, <code class="language-plaintext highlighter-rouge">rmnet*</code></td>
+      <td style="text-align: center">LTE/5G</td>
+      <td style="text-align: center">X</td>
+    </tr>
+  </tbody>
+</table>
+
+<hr />
+
+<h2 id="4-adb-인증-모델-이해하기">4. ADB 인증 모델 이해하기</h2>
+
+<h3 id="rsa-키-기반-인증">RSA 키 기반 인증</h3>
+
+<p>ADB는 <strong>항상 RSA 키 기반 인증</strong>을 사용합니다.</p>
+
+<pre><code class="language-mermaid">flowchart LR
+    subgraph PC["PC (~/.android/)"]
+        PK[adbkey&lt;br/&gt;개인키]
+        PUB[adbkey.pub&lt;br/&gt;공개키]
+    end
+
+    subgraph Android["Android"]
+        AUTH[승인된 공개키 목록&lt;br/&gt;/data/misc/adb/adb_keys]
+    end
+
+    PUB --&gt;|최초 USB 연결 시&lt;br/&gt;사용자 승인| AUTH
+    PK --&gt;|연결 시 서명| AUTH
+</code></pre>
+
+<p><strong>핵심:</strong></p>
+<ul>
+  <li>PC: <code class="language-plaintext highlighter-rouge">~/.android/adbkey</code> (개인키), <code class="language-plaintext highlighter-rouge">adbkey.pub</code> (공개키)</li>
+  <li>Android: <code class="language-plaintext highlighter-rouge">/data/misc/adb/adb_keys</code>에 승인된 공개키 저장</li>
+  <li><strong>키가 없으면 연결 자체가 거절됨</strong></li>
+</ul>
+
+<blockquote>
+  <p>포트가 열려 있어도 이미 승인된 PC 키가 없으면 접근 불가합니다.</p>
+</blockquote>
+
+<h3 id="pc-허용은-언제-일어나는가">PC 허용은 언제 일어나는가?</h3>
+
+<p>PC 허용 팝업은 <strong>딱 두 경우</strong>에만 표시됩니다:</p>
+
+<ol>
+  <li><strong>USB debugging 최초 연결 시</strong></li>
+  <li><strong>Wireless Debugging 페어링 시</strong></li>
+</ol>
+
+<p><code class="language-plaintext highlighter-rouge">adb tcpip</code>를 통한 무선 연결 시에는 <strong>새 PC에 대한 승인 팝업이 절대 뜨지 않습니다.</strong> 이미 승인된 키만 허용됩니다.</p>
+
+<h3 id="악성-스크립트-시나리오">악성 스크립트 시나리오</h3>
+
+<pre><code class="language-mermaid">flowchart TB
+    subgraph Attacker["공격 시나리오"]
+        NEW[새로운 adb key로&lt;br/&gt;연결 시도] --&gt; |폰에 키 없음| FAIL[연결 실패]
+        STOLEN[이미 승인된 key&lt;br/&gt;탈취 후 시도] --&gt; |키 존재| SUCCESS[연결 성공]
+    end
+
+    SUCCESS --&gt; RISK[위험: PC 측 키 관리가 본질]
+</code></pre>
+
+<p><strong>결론:</strong> 보안의 본질은 <strong>PC 측 키 관리</strong>입니다.</p>
+
+<hr />
+
+<h2 id="5-보안적으로-위험한-상황-분석">5. 보안적으로 위험한 상황 분석</h2>
+
+<h3 id="일반적인-카페-wi-fi">일반적인 카페 Wi-Fi</h3>
+
+<ul>
+  <li>Client isolation 대부분 ON</li>
+  <li>같은 SSID여도 단말 간 통신 불가</li>
+  <li><strong>현실적 위험도 낮음</strong></li>
+</ul>
+
+<h3 id="이론적으로-위험해지는-조건">이론적으로 위험해지는 조건</h3>
+
+<p>아래 조건이 <strong>모두</strong> 만족되어야 위험합니다:</p>
+
+<pre><code class="language-mermaid">flowchart TB
+    C1[1. 같은 로컬 네트워크] --&gt; AND{AND}
+    C2[2. 5555 포트 열림] --&gt; AND
+    C3[3. 공격자가 adb client 보유] --&gt; AND
+    C4[4. 이미 승인된 adb key 탈취] --&gt; AND
+    AND --&gt; ATTACK[타겟 공격 성공]
+
+    style C4 fill:#ff6b6b
+</code></pre>
+
+<p><strong>4번 조건이 핵심입니다.</strong> 무작위 공격이 아니라 <strong>타겟 공격 수준</strong>의 조건입니다.</p>
+
+<h3 id="열린-포트-확인-방법">열린 포트 확인 방법</h3>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># 특정 포트가 열려있는지 확인</span>
+nmap <span class="nt">-p</span> 5555 &lt;target-ip&gt;
+
+<span class="c"># 또는 netcat으로</span>
+nc <span class="nt">-zv</span> &lt;target-ip&gt; 5555
+</code></pre></div></div>
+
+<hr />
+
+<h2 id="6-무선-adb-연결-종료-방법">6. 무선 ADB 연결 종료 방법</h2>
+
+<h3 id="가장-확실한-방법">가장 확실한 방법</h3>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>adb usb
+</code></pre></div></div>
+
+<p>이 명령은 adbd를 USB 모드로 전환하여 TCP 리스닝을 중단합니다.</p>
+
+<h3 id="대안">대안</h3>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: left">방법</th>
+      <th style="text-align: center">효과</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left"><code class="language-plaintext highlighter-rouge">adb usb</code> 실행</td>
+      <td style="text-align: center">확실함</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">USB debugging OFF</td>
+      <td style="text-align: center">확실함</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">단말 재부팅</td>
+      <td style="text-align: center">확실함</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Wi-Fi OFF</td>
+      <td style="text-align: center"><strong>불충분</strong></td>
+    </tr>
+    <tr>
+      <td style="text-align: left">비행기 모드</td>
+      <td style="text-align: center"><strong>불충분</strong></td>
+    </tr>
+  </tbody>
+</table>
+
+<blockquote>
+  <p><strong>주의:</strong> Wi-Fi를 끄거나 비행기 모드로 전환해도, 다시 같은 네트워크에 연결하면 포트가 여전히 열려 있을 수 있습니다.</p>
+</blockquote>
+
+<hr />
+
+<h2 id="7-adb-key-관리-전략">7. ADB Key 관리 전략</h2>
+
+<h3 id="기본-키-위치">기본 키 위치</h3>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>~/.android/
+├── adbkey        (개인키)
+└── adbkey.pub    (공개키)
+</code></pre></div></div>
+
+<p><strong>참고:</strong> adb는 macOS Keychain이나 Windows Credential Manager를 직접 사용하지 않습니다. <code class="language-plaintext highlighter-rouge">adb --key</code> 같은 옵션도 없으며, 키는 파일 기반으로만 로드됩니다.</p>
+
+<h3 id="전략-1-root-only--sudo-adb">전략 1: root-only + sudo adb</h3>
+
+<p>adbkey 파일을 root 권한으로만 접근 가능하게 설정:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c"># 키 파일을 root 소유로 변경</span>
+<span class="nb">sudo chown </span>root:wheel ~/.android/adbkey
+<span class="nb">sudo chmod </span>600 ~/.android/adbkey
+
+<span class="c"># adb 실행 시 sudo 필요</span>
+<span class="nb">sudo </span>adb devices
+</code></pre></div></div>
+
+<p><strong>차단되는 것:</strong></p>
+<ul>
+  <li>유저 권한 악성 스크립트</li>
+  <li>npm / pip post-install 스크립트</li>
+  <li>IDE 플러그인</li>
+</ul>
+
+<p><strong>한계:</strong></p>
+<ul>
+  <li>sudo 권한을 가진 코드는 막을 수 없음</li>
+  <li>하지만 이는 잘못된 위협 모델 - root 권한 코드를 막으려면 다른 보안 레이어 필요</li>
+</ul>
+
+<h3 id="전략-2-keychain--wrapper-스크립트">전략 2: Keychain + wrapper 스크립트</h3>
+
+<p>현실적인 우회 설계:</p>
+
+<ol>
+  <li>adbkey를 암호화해 Keychain에 보관</li>
+  <li>adb 실행 직전에만 키 파일 복원</li>
+  <li>adb 실행 후 즉시 삭제</li>
+</ol>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c">#!/bin/bash</span>
+<span class="c"># adb-secure wrapper 예시</span>
+
+<span class="c"># Keychain에서 키 복원</span>
+security find-generic-password <span class="nt">-s</span> <span class="s2">"adbkey"</span> <span class="nt">-w</span> <span class="o">&gt;</span> ~/.android/adbkey
+
+<span class="c"># adb 실행</span>
+/usr/local/bin/adb <span class="s2">"</span><span class="nv">$@</span><span class="s2">"</span>
+
+<span class="c"># 키 삭제</span>
+<span class="nb">rm</span> ~/.android/adbkey
+</code></pre></div></div>
+
+<p><strong>효과:</strong></p>
+<ul>
+  <li>자동 실행 악성 스크립트 차단</li>
+  <li>무의식적 adb 호출 방지</li>
+</ul>
+
+<p><strong>한계:</strong></p>
+<ul>
+  <li>키가 풀린 짧은 시간 동안은 같은 유저 권한 코드 접근 가능</li>
+</ul>
+
+<hr />
+
+<h2 id="8-현실적인-최종-권장안">8. 현실적인 최종 권장안</h2>
+
+<h3 id="개인-개발자-기준-최적-균형">개인 개발자 기준 최적 균형</h3>
+
+<pre><code class="language-mermaid">flowchart TB
+    subgraph Daily["일상적인 보안"]
+        D1[USB debugging은&lt;br/&gt;필요할 때만 ON]
+        D2[무선 ADB는&lt;br/&gt;작업 중에만 활성화]
+        D3[작업 끝나면&lt;br/&gt;adb usb 실행]
+    end
+
+    subgraph Advanced["추가 보안"]
+        A1[adb key를&lt;br/&gt;root-only로 설정]
+        A2[또는 wrapper로&lt;br/&gt;필요시에만 키 활성화]
+        A3[가끔 USB 디버깅&lt;br/&gt;승인 철회]
+    end
+
+    Daily --&gt; Advanced
+</code></pre>
+
+<h3 id="정리">정리</h3>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: left">항목</th>
+      <th style="text-align: left">권장 사항</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left">USB debugging</td>
+      <td style="text-align: left">필요할 때만 ON</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">무선 ADB</td>
+      <td style="text-align: left">작업할 때만 <code class="language-plaintext highlighter-rouge">adb tcpip</code></td>
+    </tr>
+    <tr>
+      <td style="text-align: left">작업 종료</td>
+      <td style="text-align: left"><code class="language-plaintext highlighter-rouge">adb usb</code> 실행</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">adb key</td>
+      <td style="text-align: left">root-only 또는 wrapper 사용</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">정기 점검</td>
+      <td style="text-align: left">USB 디버깅 승인 목록 확인 및 철회</td>
+    </tr>
+  </tbody>
+</table>
+
+<h3 id="승인된-pc-목록-초기화">승인된 PC 목록 초기화</h3>
+
+<p><strong>개발자 옵션 → USB 디버깅 승인 철회</strong> 메뉴에서 모든 승인된 PC를 한 번에 철회할 수 있습니다.</p>
+
+<hr />
+
+<h2 id="마무리">마무리</h2>
+
+<blockquote>
+  <p><strong>adb tcpip는 위험해서 피해야 할 기능이 아니라, 위협 모델을 정확히 이해하고 쓰면 충분히 안전한 도구입니다.</strong></p>
+</blockquote>
+
+<p>보안은 기능을 피하는 것이 아니라, <strong>위험을 이해하고 적절히 관리</strong>하는 것입니다.</p>
+
+<h2 id="참고-자료">참고 자료</h2>
+
+<ul>
+  <li><a href="https://developer.android.com/tools/adb">Android Developer - ADB</a></li>
+  <li><a href="https://developer.android.com/studio/run/device#wireless">Android 11 Wireless Debugging</a></li>
+  <li><a href="https://android.googlesource.com/platform/system/core/+/master/adb/OVERVIEW.TXT">ADB Authentication</a></li>
+</ul>
+
+  </div>
+
+
+
+
+
+
+<div class="related-posts">
+  <h2>Related Posts</h2>
+  <ul class="related-posts-list">
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/security/system/2026/01/25/linux-security-model.html">
+                <span class="related-post-title">Linux 서버 보안 모델 완벽 가이드 - 시크릿 관리와 프로세스 격리</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">security</span>
+                  <span class="related-post-date">2026-01-25</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/security/system/2026/01/24/macos-security-model.html">
+                <span class="related-post-title">macOS 보안 모델 완벽 가이드 - SSH, Keychain, TCC 중심</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">security</span>
+                  <span class="related-post-date">2026-01-24</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/security/network/2025/03/25/vpn.html">
+                <span class="related-post-title">AWS EC2에 초간단 VPN 구축하기 (Oracle Cloud 추가)</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">security</span>
+                  <span class="related-post-date">2025-03-25</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/security/system/2024/11/30/otp.html">
+                <span class="related-post-title">macOS에서 OATH Toolkit과 Keychain으로 OTP 로그인 설정하기</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">security</span>
+                  <span class="related-post-date">2024-11-30</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+
+    
+  </ul>
+</div>
+
+<style>
+.related-posts {
+  margin-top: 50px;
+  padding-top: 30px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.related-posts h2 {
+  margin-bottom: 20px;
+  font-size: 1.4em;
+  color: #333;
+}
+
+.related-posts-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 15px;
+}
+
+.related-post-item {
+  background: #f8f9fa;
+  border-radius: 8px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.related-post-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.related-post-item a {
+  display: block;
+  padding: 15px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.related-post-title {
+  display: block;
+  font-weight: 600;
+  color: #0366d6;
+  margin-bottom: 8px;
+  font-size: 0.95em;
+  line-height: 1.4;
+}
+
+.related-post-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8em;
+  color: #666;
+}
+
+.related-post-category {
+  background: #e0e0e0;
+  padding: 2px 8px;
+  border-radius: 4px;
+  text-transform: capitalize;
+}
+
+@media (max-width: 600px) {
+  .related-posts-list {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+<section class="post-comments">
+  <h2>Comments</h2>
+  <script src="https://giscus.app/client.js"
+          data-repo="dss99911/dss99911.github.io"
+          data-repo-id="R_kgDOK1J8gQ"
+          data-category="Announcements"
+          data-category-id="DIC_kwDOK1J8gc4C0Sct"
+          data-mapping="pathname"
+          data-strict="0"
+          data-reactions-enabled="1"
+          data-emit-metadata="0"
+          data-input-position="top"
+          data-theme="preferred_color_scheme"
+          data-lang="ko"
+          data-loading="lazy"
+          crossorigin="anonymous"
+          async>
+  </script>
+</section>
+
+<style>
+.post-comments {
+  margin-top: 60px;
+  padding-top: 30px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.post-comments h2 {
+  margin-bottom: 20px;
+  font-size: 1.5em;
+}
+</style>
+<a class="u-url" href="/blog/security/mobile/2026/01/25/adb-wireless-debugging-security.html" hidden></a>
+</article>
+
+      </div>
+    </main><footer class="site-footer h-card">
+  <data class="u-url" href="/blog/"></data>
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Hyun&#39;s Tech Blog</h2>
+
+    <div class="footer-col-wrapper">
+      <div class="footer-col footer-col-1">
+        <ul class="contact-list">
+          <li class="p-name">Hyun&#39;s Tech Blog</li><li><a class="u-email" href="mailto:dss99911@gmail.com">dss99911@gmail.com</a></li></ul>
+      </div>
+
+      <div class="footer-col footer-col-2"><ul class="social-media-list"><li><a href="https://github.com/dss99911"><svg class="svg-icon"><use xlink:href="/blog/assets/minima-social-icons.svg#github"></use></svg> <span class="username">dss99911</span></a></li></ul>
+</div>
+
+      <div class="footer-col footer-col-3">
+        <p>보안과 AI 활용 팁을 공유하는 Hyun의 기술 블로그. macOS·Linux 보안 모델, 네트워크·인증, 모바일 보안, AI 에이전트 자동화.</p>
+        <p><a href="/blog/privacy-policy/">Privacy Policy</a> · <a href="/blog/contact/">Contact</a></p>
+      </div>
+    </div>
+
+  </div>
+
+</footer>
+</body>
+
+</html>

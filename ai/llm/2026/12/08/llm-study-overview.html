@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/x-icon" href="/blog/favicon.ico">
+  <link rel="icon" type="image/png" sizes="512x512" href="/blog/assets/images/favicon-512.png">
+  <link rel="apple-touch-icon" href="/blog/assets/images/favicon-512.png"><!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>맥북에서 LLM 직접 학습하기 — 연재 개요: 토크나이저부터 RLHF·증류·양자화까지 | Hyun’s Tech Blog</title>
+<meta name="generator" content="Jekyll v4.3.2" />
+<meta property="og:title" content="맥북에서 LLM 직접 학습하기 — 연재 개요: 토크나이저부터 RLHF·증류·양자화까지" />
+<meta property="og:locale" content="ko" />
+<meta name="description" content="M5 맥북 한 대에서 1,100만 파라미터 GPT 를 직접 만들어 토크나이저, 사전학습, SFT, GRPO, DPO, RLHF, LoRA, 증류, 양자화, 성능 튜닝까지 LLM 학습 전 과정을 실행해 본 13편 연재의 개요입니다." />
+<meta property="og:description" content="M5 맥북 한 대에서 1,100만 파라미터 GPT 를 직접 만들어 토크나이저, 사전학습, SFT, GRPO, DPO, RLHF, LoRA, 증류, 양자화, 성능 튜닝까지 LLM 학습 전 과정을 실행해 본 13편 연재의 개요입니다." />
+<link rel="canonical" href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html" />
+<meta property="og:url" content="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html" />
+<meta property="og:site_name" content="Hyun’s Tech Blog" />
+<meta property="og:image" content="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/01_loss.png" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2026-12-08T03:00:00+00:00" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta property="twitter:image" content="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/01_loss.png" />
+<meta property="twitter:title" content="맥북에서 LLM 직접 학습하기 — 연재 개요: 토크나이저부터 RLHF·증류·양자화까지" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2026-12-08T03:00:00+00:00","datePublished":"2026-12-08T03:00:00+00:00","description":"M5 맥북 한 대에서 1,100만 파라미터 GPT 를 직접 만들어 토크나이저, 사전학습, SFT, GRPO, DPO, RLHF, LoRA, 증류, 양자화, 성능 튜닝까지 LLM 학습 전 과정을 실행해 본 13편 연재의 개요입니다.","headline":"맥북에서 LLM 직접 학습하기 — 연재 개요: 토크나이저부터 RLHF·증류·양자화까지","image":"https://jeonghyeon.kim/blog/assets/images/posts/llm-study/01_loss.png","mainEntityOfPage":{"@type":"WebPage","@id":"https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html"},"url":"https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html"}</script>
+<!-- End Jekyll SEO tag -->
+<link rel="stylesheet" href="/blog/assets/main.css">
+  <link rel="stylesheet" href="/blog/assets/css/styles.css?v=1798186252"><link type="application/atom+xml" rel="alternate" href="https://jeonghyeon.kim/blog/feed.xml" title="Hyun&apos;s Tech Blog" /><!-- Google AdSense -->
+  <meta name="google-adsense-account" content="ca-pub-9477841224623557">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9477841224623557" crossorigin="anonymous"></script>
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-GHZP83W9JE"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    gtag('config', 'G-GHZP83W9JE');
+  </script>
+
+  <!-- Mermaid Diagram Support -->
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: false });
+
+    // Convert Jekyll code blocks to mermaid diagrams
+    document.addEventListener('DOMContentLoaded', function() {
+      document.querySelectorAll('pre code.language-mermaid, div.language-mermaid pre code').forEach(function(codeBlock) {
+        const container = codeBlock.closest('div.language-mermaid') || codeBlock.parentElement;
+        const pre = document.createElement('pre');
+        pre.className = 'mermaid';
+        pre.textContent = codeBlock.textContent;
+        container.replaceWith(pre);
+      });
+      mermaid.run();
+    });
+  </script>
+</head>
+<body><header class="site-header" role="banner">
+  <div class="wrapper">
+    <a class="site-title" rel="author" href="/blog/">Hyun&#39;s Tech Blog</a>
+
+    <nav class="site-nav">
+      <input type="checkbox" id="nav-trigger" class="nav-trigger" />
+      <label for="nav-trigger">
+        <span class="menu-icon">
+          <svg viewBox="0 0 18 15" width="18px" height="15px">
+            <path d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.032C17.335,0,18,0.665,18,1.484L18,1.484z M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.032C17.335,6.031,18,6.696,18,7.516L18,7.516z M18,13.516C18,14.335,17.335,15,16.516,15H1.484 C0.665,15,0,14.335,0,13.516l0,0c0-0.82,0.665-1.483,1.484-1.483h15.032C17.335,12.031,18,12.695,18,13.516L18,13.516z"/>
+          </svg>
+        </span>
+      </label>
+
+      <div class="trigger">
+        <a class="page-link" href="/blog/search/">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle;">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.35-4.35"></path>
+          </svg>
+        </a><a class="page-link" href="/blog/">Home</a><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                Security
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Mobile/">Mobile</a><a class="dropdown-item" href="/blog/Network/">Network</a><a class="dropdown-item" href="/blog/System/">System</a></div>
+            </div><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                AI
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Llm/">Llm</a></div>
+            </div><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                Android
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Architecture/">Architecture</a></div>
+            </div><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                Tools
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Python/">Python</a></div>
+            </div><a class="page-link" href="/blog/about">About</a><a class="page-link" href="/llm-lab/">LLM Lab</a>
+        <a class="page-link" href="/games/">Games</a>
+      </div>
+    </nav>
+  </div>
+</header>
+<main class="page-content" aria-label="Content">
+      <div class="wrapper">
+        <article class="post h-entry" itemscope itemtype="http://schema.org/BlogPosting">
+
+  <header class="post-header">
+    <h1 class="post-title p-name" itemprop="name headline">맥북에서 LLM 직접 학습하기 — 연재 개요: 토크나이저부터 RLHF·증류·양자화까지</h1>
+    <p class="post-meta">
+      <time class="dt-published" datetime="2026-12-08T03:00:00+00:00" itemprop="datePublished">Dec 8, 2026
+      </time></p><div class="post-categories"><span class="post-category-badge">ai</span><span class="category-separator">›</span><a href="/blog/Llm/" class="post-category-badge">Llm</a></div></header><img src="/blog/assets/images/posts/llm-study/01_loss.png" alt="맥북에서 LLM 직접 학습하기 — 연재 개요: 토크나이저부터 RLHF·증류·양자화까지" class="post-thumbnail" itemprop="image"><div class="post-content e-content" itemprop="articleBody">
+    <p>LLM 이 어떻게 만들어지는지 글로 읽는 것과 직접 돌려 보는 것은 다릅니다. 이 연재는 <strong>M5 맥북(메모리 32GB) 한 대</strong>에서 LLM 학습의 전 과정을 작은 규모로 직접 실행하고, 단계마다 실제로 무엇이 들어가고 무엇이 나왔는지 기록한 것입니다. 성능이 목적이 아니라 <strong>각 단계가 모델을 어떻게 바꾸는지 눈으로 보는 것</strong>이 목적입니다.</p>
+
+<p>모든 숫자, 출력, 그래프는 실제 실행 결과입니다. 단계 대부분이 몇 분 안에 끝납니다.</p>
+
+<blockquote>
+  <p><strong>눌러 보며 배우고 싶다면</strong>: 이 연재를 브라우저에서 직접 학습시켜 볼 수 있는 <a href="https://jeonghyeon.kim/llm-lab/">LLM 학습실</a>로 다시 만들었습니다. 최신 모델 구조와 이미지·소리·영상까지 다룹니다. <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/25/llm-visual-lab.html">소개 글</a></p>
+</blockquote>
+
+<h2 id="전체-흐름">전체 흐름</h2>
+
+<pre><code class="language-mermaid">flowchart LR
+    D["TinyStories&lt;br/&gt;이야기 2.7만 편"] --&gt; S0["0 토크나이저&lt;br/&gt;BPE 직접 구현"]
+    S0 --&gt; S1["1 사전학습&lt;br/&gt;11.4M GPT"]
+    S1 --&gt; S2["2 SFT&lt;br/&gt;대화 형식 #43; 덧셈"]
+    S2 --&gt; S3["3 RL&lt;br/&gt;GRPO 직접 구현"]
+    S3 --&gt; S4["4 평가"]
+    S1 --&gt; S5["5 증류"]
+    S1 --&gt; S6["6 양자화"]
+    S5 --&gt; S7["7 성능 튜닝"]
+    S1 --&gt; S8["8 LoRA"]
+    S2 --&gt; S9["9 DPO"]
+    S2 --&gt; S10["10 RLHF"]
+    P["SmolLM2 공개 모델"] --&gt; S6
+    P --&gt; S11["11 TRL GRPO&lt;br/&gt;#43; 360M - 135M 증류"]
+</code></pre>
+
+<h2 id="실습-구성">실습 구성</h2>
+
+<ul>
+  <li><strong>모델</strong>: GPT-2 구조를 축소한 decoder-only 트랜스포머. 6층, 384차원, 문맥 256토큰, 1,143만 파라미터. 토크나이저(BPE)부터 모델·학습 루프·GRPO·DPO·LoRA·KV cache·투기적 디코딩까지 직접 구현했습니다.</li>
+  <li><strong>데이터</strong>: TinyStories (3~4세 어휘로 쓴 짧은 이야기). 작은 모델도 문법에 맞는 글을 배울 수 있는 데이터셋입니다. SFT·RL 에는 자동 생성한 지시 데이터(이야기 요청, 두 자리 덧셈)를 썼습니다.</li>
+  <li><strong>공개 모델</strong>: SmolLM2-135M/360M-Instruct 로 양자화(MLX), RL(TRL), 증류를 실제 도구로 해 봤습니다.</li>
+  <li><strong>환경</strong>: PyTorch (MPS 백엔드), MLX, Hugging Face transformers·TRL.</li>
+</ul>
+
+<h2 id="연재-목록">연재 목록</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>편</th>
+      <th>주제</th>
+      <th>결과 한 줄</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-00-tokenizer.html">0</a></td>
+      <td>토크나이저</td>
+      <td>BPE 를 직접 구현, 글자 3.68개 = 토큰 1개</td>
+    </tr>
+    <tr>
+      <td><a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-01-pretrain.html">1</a></td>
+      <td>사전학습</td>
+      <td>10분, loss 7.71 → 1.80. 의미 없는 조각이 문법에 맞는 이야기로</td>
+    </tr>
+    <tr>
+      <td><a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-02-sft.html">2</a></td>
+      <td>SFT</td>
+      <td>질문에 답하고 멈추게 됨. 덧셈 0% → 36% (오래 하면 98%)</td>
+    </tr>
+    <tr>
+      <td><a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-03-rl-grpo.html">3</a></td>
+      <td>강화학습 GRPO</td>
+      <td>정답 없이 채점만으로 덧셈 36% → 54%</td>
+    </tr>
+    <tr>
+      <td><a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-04-eval.html">4</a></td>
+      <td>평가</td>
+      <td>덧셈을 얻은 대신 이야기 perplexity 5.99 → 7.22 (망각)</td>
+    </tr>
+    <tr>
+      <td><a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-05-distill.html">5</a></td>
+      <td>증류</td>
+      <td>선생의 확률 분포로 배운 학생이 더 낫고, 선생이 쓴 글로 배우면 오히려 나쁨</td>
+    </tr>
+    <tr>
+      <td><a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-06-quantize.html">6</a></td>
+      <td>양자화</td>
+      <td>int8 은 손실 없음, int4 는 그룹 스케일이 핵심. MLX 4bit 로 생성 1.9배</td>
+    </tr>
+    <tr>
+      <td><a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-07-perf.html">7</a></td>
+      <td>성능 튜닝</td>
+      <td>bf16 학습 1.6배, KV cache 2배, 투기적 디코딩은 이 크기에선 오히려 느림</td>
+    </tr>
+    <tr>
+      <td><a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-08-lora.html">8</a></td>
+      <td>LoRA</td>
+      <td>LoRA 만으로는 덧셈 7%. 숫자 임베딩 10행을 같이 학습하니 79%</td>
+    </tr>
+    <tr>
+      <td><a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-09-dpo.html">9</a></td>
+      <td>DPO</td>
+      <td>기본 DPO 는 정답 확률까지 깎아 36% → 17%. 보완해도 효과는 정답 SFT 에서 나옴</td>
+    </tr>
+    <tr>
+      <td><a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-10-rlhf.html">10</a></td>
+      <td>RLHF</td>
+      <td>보상 모델 → RL 로 주제 언급 48% → 89%. 대신 주제 단어 반복(보상 해킹)</td>
+    </tr>
+    <tr>
+      <td><a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-11-public-models.html">11</a></td>
+      <td>공개 모델</td>
+      <td>TRL GRPO 로 27% → 84%, 360M 정답 증류로 95%. 모델이 안 하는 행동은 둘 다 못 가르침</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>처음이라면 0편부터 순서대로 읽기를 권합니다. 각 편은 “하는 일 → 핵심 코드 → 실제 입력과 출력 → 그래프 → 꼭 이해할 것 → 직접 해볼 실험” 순서입니다.</p>
+
+<h2 id="연재-전체에서-얻은-교훈">연재 전체에서 얻은 교훈</h2>
+
+<ol>
+  <li><strong>사전학습은 “다음 토큰 맞히기” 하나로 언어를 배웁니다.</strong> 대화 능력은 SFT 가, 더 나은 답을 고르는 능력은 RL 이 더합니다.</li>
+  <li><strong>RL 은 없는 능력을 만들지 못합니다.</strong> 모델이 가끔이라도 하는 행동만 강화합니다. 3편(8개가 모두 틀린 문제에는 신호가 0)과 11편(숫자만 쓰는 답이 한 번도 안 나와 형식 보상이 내내 0)에서 같은 현상이 나왔습니다.</li>
+  <li><strong>손실이 줄었다고 좋아진 것이 아닙니다.</strong> DPO 는 손실이 줄면서 정답률이 반토막 났고(9편), RLHF 는 보상 점수가 오르는 동안 같은 단어를 반복했습니다(10편).</li>
+  <li><strong>대조군이 결론을 바꿉니다.</strong> DPO 개선은 대조군을 돌려 보니 정답 SFT 효과였고(9편), RL 의 “학습률이 커서 망가짐”은 스텝을 맞춰 보니 사실이 아니었습니다(3편).</li>
+  <li><strong>무엇을 고정하느냐가 결과를 좌우합니다.</strong> LoRA 가 덧셈을 못 배운 원인은 랭크가 아니라 고정된 숫자 임베딩이었습니다(8편).</li>
+  <li><strong>최적화는 병목을 알아야 합니다.</strong> 학습은 bf16, 생성은 KV cache 와 양자화가 효과적이었지만, 이 크기에서 투기적 디코딩은 오히려 느렸습니다(7편).</li>
+</ol>
+
+<h2 id="이-규모와-실제-llm-의-차이">이 규모와 실제 LLM 의 차이</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th> </th>
+      <th>이 실습</th>
+      <th>실제 (예: Llama 3 8B)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>파라미터</td>
+      <td>1,143만</td>
+      <td>80억</td>
+    </tr>
+    <tr>
+      <td>사전학습 토큰</td>
+      <td>2,458만 (같은 데이터 4.2회)</td>
+      <td>15조 이상</td>
+    </tr>
+    <tr>
+      <td>어휘</td>
+      <td>2,048</td>
+      <td>128,000</td>
+    </tr>
+    <tr>
+      <td>문맥 길이</td>
+      <td>256</td>
+      <td>8,192 이상</td>
+    </tr>
+    <tr>
+      <td>SFT 데이터</td>
+      <td>자동 생성 (덧셈, 이야기 요청)</td>
+      <td>사람·모델이 만든 대규모 대화</td>
+    </tr>
+    <tr>
+      <td>RL</td>
+      <td>정답 채점·규칙 기반 선호</td>
+      <td>사람 선호 보상 모델 + 검증 가능한 보상</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>구조와 알고리즘은 같고 규모만 다릅니다. 그래서 각 단계에서 무슨 일이 일어나는지는 이 크기에서도 그대로 관찰됩니다.</p>
+
+<hr />
+
+<p>다음: <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-00-tokenizer.html">0 — 토크나이저</a></p>
+
+  </div>
+
+
+
+
+
+
+<div class="related-posts">
+  <h2>Related Posts</h2>
+  <ul class="related-posts-list">
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/ai/llm/2026/12/25/llm-visual-lab.html">
+                <span class="related-post-title">브라우저에서 LLM을 직접 학습시켜 보는 학습실: 토크나이저부터 이미지 생성까지 20개 장</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">ai</span>
+                  <span class="related-post-date">2026-12-25</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/ai/llm/2026/12/08/llm-study-11-public-models.html">
+                <span class="related-post-title">맥북에서 LLM 직접 학습하기 11 — 공개 모델에 RL 과 증류: TRL GRPO, 360M → 135M</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">ai</span>
+                  <span class="related-post-date">2026-12-08</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/ai/llm/2026/12/08/llm-study-10-rlhf.html">
+                <span class="related-post-title">맥북에서 LLM 직접 학습하기 10 — RLHF: 보상 모델과 보상 해킹</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">ai</span>
+                  <span class="related-post-date">2026-12-08</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/ai/llm/2026/12/08/llm-study-09-dpo.html">
+                <span class="related-post-title">맥북에서 LLM 직접 학습하기 9 — DPO: 좋은 답·나쁜 답 쌍으로 학습하기</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">ai</span>
+                  <span class="related-post-date">2026-12-08</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+
+    
+  </ul>
+</div>
+
+<style>
+.related-posts {
+  margin-top: 50px;
+  padding-top: 30px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.related-posts h2 {
+  margin-bottom: 20px;
+  font-size: 1.4em;
+  color: #333;
+}
+
+.related-posts-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 15px;
+}
+
+.related-post-item {
+  background: #f8f9fa;
+  border-radius: 8px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.related-post-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.related-post-item a {
+  display: block;
+  padding: 15px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.related-post-title {
+  display: block;
+  font-weight: 600;
+  color: #0366d6;
+  margin-bottom: 8px;
+  font-size: 0.95em;
+  line-height: 1.4;
+}
+
+.related-post-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8em;
+  color: #666;
+}
+
+.related-post-category {
+  background: #e0e0e0;
+  padding: 2px 8px;
+  border-radius: 4px;
+  text-transform: capitalize;
+}
+
+@media (max-width: 600px) {
+  .related-posts-list {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+<section class="post-comments">
+  <h2>Comments</h2>
+  <script src="https://giscus.app/client.js"
+          data-repo="dss99911/dss99911.github.io"
+          data-repo-id="R_kgDOK1J8gQ"
+          data-category="Announcements"
+          data-category-id="DIC_kwDOK1J8gc4C0Sct"
+          data-mapping="pathname"
+          data-strict="0"
+          data-reactions-enabled="1"
+          data-emit-metadata="0"
+          data-input-position="top"
+          data-theme="preferred_color_scheme"
+          data-lang="ko"
+          data-loading="lazy"
+          crossorigin="anonymous"
+          async>
+  </script>
+</section>
+
+<style>
+.post-comments {
+  margin-top: 60px;
+  padding-top: 30px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.post-comments h2 {
+  margin-bottom: 20px;
+  font-size: 1.5em;
+}
+</style>
+<a class="u-url" href="/blog/ai/llm/2026/12/08/llm-study-overview.html" hidden></a>
+</article>
+
+      </div>
+    </main><footer class="site-footer h-card">
+  <data class="u-url" href="/blog/"></data>
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Hyun&#39;s Tech Blog</h2>
+
+    <div class="footer-col-wrapper">
+      <div class="footer-col footer-col-1">
+        <ul class="contact-list">
+          <li class="p-name">Hyun&#39;s Tech Blog</li><li><a class="u-email" href="mailto:dss99911@gmail.com">dss99911@gmail.com</a></li></ul>
+      </div>
+
+      <div class="footer-col footer-col-2"><ul class="social-media-list"><li><a href="https://github.com/dss99911"><svg class="svg-icon"><use xlink:href="/blog/assets/minima-social-icons.svg#github"></use></svg> <span class="username">dss99911</span></a></li></ul>
+</div>
+
+      <div class="footer-col footer-col-3">
+        <p>보안과 AI 활용 팁을 공유하는 Hyun의 기술 블로그. macOS·Linux 보안 모델, 네트워크·인증, 모바일 보안, AI 에이전트 자동화.</p>
+        <p><a href="/blog/privacy-policy/">Privacy Policy</a> · <a href="/blog/contact/">Contact</a></p>
+      </div>
+    </div>
+
+  </div>
+
+</footer>
+</body>
+
+</html>

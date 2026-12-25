@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/x-icon" href="/blog/favicon.ico">
+  <link rel="icon" type="image/png" sizes="512x512" href="/blog/assets/images/favicon-512.png">
+  <link rel="apple-touch-icon" href="/blog/assets/images/favicon-512.png"><!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>Simple Android Architecture : Refactoring to new architecture | Hyun’s Tech Blog</title>
+<meta name="generator" content="Jekyll v4.3.2" />
+<meta property="og:title" content="Simple Android Architecture : Refactoring to new architecture" />
+<meta property="og:locale" content="ko" />
+<meta name="description" content="보안과 AI 활용 팁을 공유하는 Hyun의 기술 블로그. macOS·Linux 보안 모델, 네트워크·인증, 모바일 보안, AI 에이전트 자동화." />
+<meta property="og:description" content="보안과 AI 활용 팁을 공유하는 Hyun의 기술 블로그. macOS·Linux 보안 모델, 네트워크·인증, 모바일 보안, AI 에이전트 자동화." />
+<link rel="canonical" href="https://jeonghyeon.kim/blog/android/architecture/2023/12/22/simple-architecture-refactoring-to-new-arhictecture.html" />
+<meta property="og:url" content="https://jeonghyeon.kim/blog/android/architecture/2023/12/22/simple-architecture-refactoring-to-new-arhictecture.html" />
+<meta property="og:site_name" content="Hyun’s Tech Blog" />
+<meta property="og:image" content="https://jeonghyeon.kim/blog/assets/images/posts/thumbnails/architecture-refactoring.png" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2023-12-22T16:05:37+00:00" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta property="twitter:image" content="https://jeonghyeon.kim/blog/assets/images/posts/thumbnails/architecture-refactoring.png" />
+<meta property="twitter:title" content="Simple Android Architecture : Refactoring to new architecture" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2023-12-22T16:05:37+00:00","datePublished":"2023-12-22T16:05:37+00:00","description":"보안과 AI 활용 팁을 공유하는 Hyun의 기술 블로그. macOS·Linux 보안 모델, 네트워크·인증, 모바일 보안, AI 에이전트 자동화.","headline":"Simple Android Architecture : Refactoring to new architecture","image":"https://jeonghyeon.kim/blog/assets/images/posts/thumbnails/architecture-refactoring.png","mainEntityOfPage":{"@type":"WebPage","@id":"https://jeonghyeon.kim/blog/android/architecture/2023/12/22/simple-architecture-refactoring-to-new-arhictecture.html"},"url":"https://jeonghyeon.kim/blog/android/architecture/2023/12/22/simple-architecture-refactoring-to-new-arhictecture.html"}</script>
+<!-- End Jekyll SEO tag -->
+<link rel="stylesheet" href="/blog/assets/main.css">
+  <link rel="stylesheet" href="/blog/assets/css/styles.css?v=1798186252"><link type="application/atom+xml" rel="alternate" href="https://jeonghyeon.kim/blog/feed.xml" title="Hyun&apos;s Tech Blog" /><!-- Google AdSense -->
+  <meta name="google-adsense-account" content="ca-pub-9477841224623557">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9477841224623557" crossorigin="anonymous"></script>
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-GHZP83W9JE"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    gtag('config', 'G-GHZP83W9JE');
+  </script>
+
+  <!-- Mermaid Diagram Support -->
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: false });
+
+    // Convert Jekyll code blocks to mermaid diagrams
+    document.addEventListener('DOMContentLoaded', function() {
+      document.querySelectorAll('pre code.language-mermaid, div.language-mermaid pre code').forEach(function(codeBlock) {
+        const container = codeBlock.closest('div.language-mermaid') || codeBlock.parentElement;
+        const pre = document.createElement('pre');
+        pre.className = 'mermaid';
+        pre.textContent = codeBlock.textContent;
+        container.replaceWith(pre);
+      });
+      mermaid.run();
+    });
+  </script>
+</head>
+<body><header class="site-header" role="banner">
+  <div class="wrapper">
+    <a class="site-title" rel="author" href="/blog/">Hyun&#39;s Tech Blog</a>
+
+    <nav class="site-nav">
+      <input type="checkbox" id="nav-trigger" class="nav-trigger" />
+      <label for="nav-trigger">
+        <span class="menu-icon">
+          <svg viewBox="0 0 18 15" width="18px" height="15px">
+            <path d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.032C17.335,0,18,0.665,18,1.484L18,1.484z M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.032C17.335,6.031,18,6.696,18,7.516L18,7.516z M18,13.516C18,14.335,17.335,15,16.516,15H1.484 C0.665,15,0,14.335,0,13.516l0,0c0-0.82,0.665-1.483,1.484-1.483h15.032C17.335,12.031,18,12.695,18,13.516L18,13.516z"/>
+          </svg>
+        </span>
+      </label>
+
+      <div class="trigger">
+        <a class="page-link" href="/blog/search/">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle;">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.35-4.35"></path>
+          </svg>
+        </a><a class="page-link" href="/blog/">Home</a><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                Security
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Mobile/">Mobile</a><a class="dropdown-item" href="/blog/Network/">Network</a><a class="dropdown-item" href="/blog/System/">System</a></div>
+            </div><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                AI
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Llm/">Llm</a></div>
+            </div><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                Android
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Architecture/">Architecture</a></div>
+            </div><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                Tools
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Python/">Python</a></div>
+            </div><a class="page-link" href="/blog/about">About</a><a class="page-link" href="/llm-lab/">LLM Lab</a>
+        <a class="page-link" href="/games/">Games</a>
+      </div>
+    </nav>
+  </div>
+</header>
+<main class="page-content" aria-label="Content">
+      <div class="wrapper">
+        <article class="post h-entry" itemscope itemtype="http://schema.org/BlogPosting">
+
+  <header class="post-header">
+    <h1 class="post-title p-name" itemprop="name headline">Simple Android Architecture : Refactoring to new architecture</h1>
+    <p class="post-meta">
+      <time class="dt-published" datetime="2023-12-22T16:05:37+00:00" itemprop="datePublished">Dec 22, 2023
+      </time></p><div class="post-categories"><a href="/blog/Android/" class="post-category-badge">Android</a><span class="category-separator">›</span><a href="/blog/Architecture/" class="post-category-badge">Architecture</a></div></header><img src="/blog/assets/images/posts/thumbnails/architecture-refactoring.png" alt="Simple Android Architecture : Refactoring to new architecture" class="post-thumbnail" itemprop="image"><div class="post-content e-content" itemprop="articleBody">
+    <p><img src="/blog/assets/images/posts/android/1_grWLNKMDiveBfzwv_FDjAA.webp" alt="" /></p>
+
+<p>This is one of <a href="https://github.com/dss99911/kotlin-simple-architecture/tree/android-architecture">series of Simple Android Architecture</a>. and you can check sample code there.</p>
+
+<p>This article is about how to refactor with new base architecture<br />
+(base architecture means that base code which is used on all the features. it includes utility classes as well)</p>
+
+<h4 id="index"><strong>Index</strong></h4>
+
+<ul>
+  <li>Consideration of refactoring</li>
+  <li>Separation of base architecture module</li>
+  <li>Sample module</li>
+  <li>Separation of each feature by module</li>
+  <li>Difficulties on refactoring</li>
+</ul>
+
+<h3 id="consideration-of-refactoring">Consideration of refactoring</h3>
+
+<p>There are two approach in refactoring application.</p>
+
+<ol>
+  <li>refactor whole code</li>
+  <li>refactor one by one</li>
+</ol>
+
+<p>I’ll explain about 2. because 1 requires a lot of cost.</p>
+
+<p>If you refactor to new architecture. There’ll be two architectures coexist on one application. and has demerit below.</p>
+
+<ul>
+  <li>It cause high learning curve to remember two architecture.</li>
+  <li>Sometimes, two architecture can conflict and can’t solve gracefully.</li>
+  <li>Other developers may be confused by new architecture.</li>
+  <li>If the new architecture project is not used well, it just increase the code complexity</li>
+</ul>
+
+<p>So, before deciding to introduce new architecture. think carefully.</p>
+
+<h3 id="separation-of-base-architecture-module">Separation of base architecture module</h3>
+
+<p>Firstly, Let’s think why we decide to refactor?<br />
+When I see the code of the company I’m working, I found the below</p>
+
+<ul>
+  <li>Code has a lot of boilerplate and duplicated code</li>
+  <li>Each feature refers each others.</li>
+  <li>Difficult to understand</li>
+  <li>Difficult to see use-case and flow of business</li>
+  <li>View, ViewModel, Model are mixed.</li>
+  <li>Frustration to develop in this environment</li>
+</ul>
+
+<p>Additionally, I found the problem below related to base architecture</p>
+
+<ul>
+  <li>base architecture contains other feature’s code</li>
+  <li>several base architecture exists. developers uses the architecture which they like
+    <ul>
+      <li>MVP</li>
+      <li>MVVM(has different approach. navigator, event, baseViewModel)</li>
+      <li>Api call(listener, coroutine(has two different way as well), Livedata)</li>
+    </ul>
+  </li>
+  <li>a lot of copy/paste which should be provided by base class</li>
+</ul>
+
+<p>What I did at the first time is to make separate module for new architecture.<br />
+(if you see the <a href="https://github.com/dss99911/simple-android-architecture#articles">repo above</a>, there are ‘library’ module for base architecture)</p>
+
+<p>The benefit by separation of architecture module.</p>
+
+<ul>
+  <li>emphasize that new architecture is standard to follow in the company.</li>
+  <li>separation of dependency</li>
+  <li>new joiner easy to find which architecture and base code to use.</li>
+  <li>only thoroughly verified code will be reflected to the architecture module</li>
+</ul>
+
+<h3 id="sample-module">Sample module</h3>
+
+<p>When I check existing architectures.<br />
+It was not that bad at first time of introduction of the architecture. just it’s not maintained well and not used in good way.</p>
+
+<p>So, I have thought what makes code messed up?</p>
+
+<p>I think the reason is that there is no recommended code how to write the code well. and also there were no discussion about clean coding. and new joiner see the existing code, and just follow the not good code.</p>
+
+<p>So, I decided to make sample application in sample module. <br />
+and it’s benefit is the below</p>
+
+<ul>
+  <li>new joiners’ background knowledge about architecture is different.<br />
+  whether they know well or not, they can learn how to use base architecture easily</li>
+  <li>every developer will write code in high quality and consistence, after learning sample.</li>
+  <li>If developers forget the usage of the architecture, easy to find the usage in the sample</li>
+  <li>If base architecture is updated(like reflecting Jetpack compose), you don’t need to worry. just see sample.</li>
+</ul>
+
+<h3 id="separation-of-each-feature-bymodule">Separation of each feature by module</h3>
+
+<p>When I check existing code,</p>
+
+<ul>
+  <li>each different feature contains another feature’s code</li>
+  <li>commonly used feature contains other feature’s code.</li>
+  <li>To integrate with commonly used feature is difficult and no document for that.</li>
+  <li>each feature’s some classes and codes are dispersed on different packages by function basis</li>
+</ul>
+
+<p>I have thought the below</p>
+
+<ul>
+  <li>If it’s commonly used feature, There should be document how to integrate with the feature.</li>
+  <li>If it’s commonly used feature, when integrate it, the feature shouldn’t be changed because of integration.</li>
+  <li>one feature’s codes should be found in a package.</li>
+</ul>
+
+<p>so, I separated some features, which is used commonly and not much related to other features. <br />
+and added readme.md explaining how to integrate with it or where is the document, etc.</p>
+
+<p>There are some benefit by that</p>
+
+<ul>
+  <li>easy to understand and find code</li>
+  <li>easy to reflect App Bundle</li>
+  <li>reducing build time</li>
+  <li>separation of dependency</li>
+</ul>
+
+<p>Now, I completed separation of 2 features. and progressing 1 more feature.</p>
+
+<h3 id="difficulties-on-refactoring">Difficulties on refactoring</h3>
+
+<p>When I started to refactor, making base architecture was easy.<br />
+You may think that just adding base architecture module, then it’s completed.</p>
+
+<p>But, It was not that easy by the reason below</p>
+
+<ul>
+  <li>Base classes has a lot of dependency with feature code<br />
+  =&gt; I couldn’t separate all the code. so, I solved the problem by dependency injection. app module(which refer whole feature) inject the dependency, and feature module used the class.</li>
+  <li>sometimes, feature module should start activity of different feature<br />
+  =&gt; app module inject intent of activity, and feature module use it.</li>
+  <li>Mock testing environment</li>
+  <li>separation of strings.xml and translations. and resources.</li>
+  <li>separation of commonly used classes(some classes depends on feature. I had to separate it)<br />
+  =&gt; when separate the classes, don’t change package name if possible, then the referring file’s imports are not changed.</li>
+  <li>error and bugs by changing Gradle scripts
+    <ul>
+      <li>some library versions had to be changed. and compatibility and Proguard issues occurs.</li>
+    </ul>
+  </li>
+  <li>long gradle sync time by a lot of flavors, and long build time.</li>
+</ul>
+
+<p>There were a lot of difficulty not to mention, sometimes give up, and come up with better approach and try again. try again. It was not easy. and there were no spare time, I think, except for sleeping little, I’d just worked. But, now it’s completed. and I’m free :)</p>
+
+<hr />
+
+<p>As I mentioned above, the new architecture looks nice at first time, but whenever time flows without maintenance and improvement, It may be used wrong way in the future, or some function is lack. so, to review the code continuously and discuss and improve is important.</p>
+
+<p>Any feedback will help me a lot.</p>
+
+<p>Thanks,</p>
+
+  </div>
+
+
+
+
+
+
+<div class="related-posts">
+  <h2>Related Posts</h2>
+  <ul class="related-posts-list">
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/security/mobile/2026/01/25/adb-wireless-debugging-security.html">
+                <span class="related-post-title">Android ADB 무선 디버깅 완전 정리 - 보안 모델과 현실적인 대응 전략</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">security</span>
+                  <span class="related-post-date">2026-01-25</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/android/architecture/2023/12/23/reduce-boiler-plate-code.html">
+                <span class="related-post-title">Simple Android Architecture : MVVM concept and reduce boilerplate code on Activity/Fragment/ViewModel</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">android</span>
+                  <span class="related-post-date">2023-12-23</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/android/architecture/2023/12/22/testing-efficiently.html">
+                <span class="related-post-title">Simple Android Architecture : Testing efficiently with Android X</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">android</span>
+                  <span class="related-post-date">2023-12-22</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/android/architecture/2023/12/20/coroutine-retrofit.html">
+                <span class="related-post-title">Android Coroutine API Call and Error Handling in Retrofit2</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">android</span>
+                  <span class="related-post-date">2023-12-20</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+
+    
+  </ul>
+</div>
+
+<style>
+.related-posts {
+  margin-top: 50px;
+  padding-top: 30px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.related-posts h2 {
+  margin-bottom: 20px;
+  font-size: 1.4em;
+  color: #333;
+}
+
+.related-posts-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 15px;
+}
+
+.related-post-item {
+  background: #f8f9fa;
+  border-radius: 8px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.related-post-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.related-post-item a {
+  display: block;
+  padding: 15px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.related-post-title {
+  display: block;
+  font-weight: 600;
+  color: #0366d6;
+  margin-bottom: 8px;
+  font-size: 0.95em;
+  line-height: 1.4;
+}
+
+.related-post-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8em;
+  color: #666;
+}
+
+.related-post-category {
+  background: #e0e0e0;
+  padding: 2px 8px;
+  border-radius: 4px;
+  text-transform: capitalize;
+}
+
+@media (max-width: 600px) {
+  .related-posts-list {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+<section class="post-comments">
+  <h2>Comments</h2>
+  <script src="https://giscus.app/client.js"
+          data-repo="dss99911/dss99911.github.io"
+          data-repo-id="R_kgDOK1J8gQ"
+          data-category="Announcements"
+          data-category-id="DIC_kwDOK1J8gc4C0Sct"
+          data-mapping="pathname"
+          data-strict="0"
+          data-reactions-enabled="1"
+          data-emit-metadata="0"
+          data-input-position="top"
+          data-theme="preferred_color_scheme"
+          data-lang="ko"
+          data-loading="lazy"
+          crossorigin="anonymous"
+          async>
+  </script>
+</section>
+
+<style>
+.post-comments {
+  margin-top: 60px;
+  padding-top: 30px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.post-comments h2 {
+  margin-bottom: 20px;
+  font-size: 1.5em;
+}
+</style>
+<a class="u-url" href="/blog/android/architecture/2023/12/22/simple-architecture-refactoring-to-new-arhictecture.html" hidden></a>
+</article>
+
+      </div>
+    </main><footer class="site-footer h-card">
+  <data class="u-url" href="/blog/"></data>
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Hyun&#39;s Tech Blog</h2>
+
+    <div class="footer-col-wrapper">
+      <div class="footer-col footer-col-1">
+        <ul class="contact-list">
+          <li class="p-name">Hyun&#39;s Tech Blog</li><li><a class="u-email" href="mailto:dss99911@gmail.com">dss99911@gmail.com</a></li></ul>
+      </div>
+
+      <div class="footer-col footer-col-2"><ul class="social-media-list"><li><a href="https://github.com/dss99911"><svg class="svg-icon"><use xlink:href="/blog/assets/minima-social-icons.svg#github"></use></svg> <span class="username">dss99911</span></a></li></ul>
+</div>
+
+      <div class="footer-col footer-col-3">
+        <p>보안과 AI 활용 팁을 공유하는 Hyun의 기술 블로그. macOS·Linux 보안 모델, 네트워크·인증, 모바일 보안, AI 에이전트 자동화.</p>
+        <p><a href="/blog/privacy-policy/">Privacy Policy</a> · <a href="/blog/contact/">Contact</a></p>
+      </div>
+    </div>
+
+  </div>
+
+</footer>
+</body>
+
+</html>

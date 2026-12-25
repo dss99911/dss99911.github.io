@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/x-icon" href="/blog/favicon.ico">
+  <link rel="icon" type="image/png" sizes="512x512" href="/blog/assets/images/favicon-512.png">
+  <link rel="apple-touch-icon" href="/blog/assets/images/favicon-512.png"><!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>Simple Android Architecture : Testing efficiently with Android X | Hyun’s Tech Blog</title>
+<meta name="generator" content="Jekyll v4.3.2" />
+<meta property="og:title" content="Simple Android Architecture : Testing efficiently with Android X" />
+<meta property="og:locale" content="ko" />
+<meta name="description" content="This is one of series of Simple Android Architecture. and you can check sample code there." />
+<meta property="og:description" content="This is one of series of Simple Android Architecture. and you can check sample code there." />
+<link rel="canonical" href="https://jeonghyeon.kim/blog/android/architecture/2023/12/22/testing-efficiently.html" />
+<meta property="og:url" content="https://jeonghyeon.kim/blog/android/architecture/2023/12/22/testing-efficiently.html" />
+<meta property="og:site_name" content="Hyun’s Tech Blog" />
+<meta property="og:image" content="https://jeonghyeon.kim/blog/assets/images/posts/thumbnails/android-testing.png" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2023-12-22T16:05:37+00:00" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta property="twitter:image" content="https://jeonghyeon.kim/blog/assets/images/posts/thumbnails/android-testing.png" />
+<meta property="twitter:title" content="Simple Android Architecture : Testing efficiently with Android X" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2023-12-22T16:05:37+00:00","datePublished":"2023-12-22T16:05:37+00:00","description":"This is one of series of Simple Android Architecture. and you can check sample code there.","headline":"Simple Android Architecture : Testing efficiently with Android X","image":"https://jeonghyeon.kim/blog/assets/images/posts/thumbnails/android-testing.png","mainEntityOfPage":{"@type":"WebPage","@id":"https://jeonghyeon.kim/blog/android/architecture/2023/12/22/testing-efficiently.html"},"url":"https://jeonghyeon.kim/blog/android/architecture/2023/12/22/testing-efficiently.html"}</script>
+<!-- End Jekyll SEO tag -->
+<link rel="stylesheet" href="/blog/assets/main.css">
+  <link rel="stylesheet" href="/blog/assets/css/styles.css?v=1798186252"><link type="application/atom+xml" rel="alternate" href="https://jeonghyeon.kim/blog/feed.xml" title="Hyun&apos;s Tech Blog" /><!-- Google AdSense -->
+  <meta name="google-adsense-account" content="ca-pub-9477841224623557">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9477841224623557" crossorigin="anonymous"></script>
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-GHZP83W9JE"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    gtag('config', 'G-GHZP83W9JE');
+  </script>
+
+  <!-- Mermaid Diagram Support -->
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: false });
+
+    // Convert Jekyll code blocks to mermaid diagrams
+    document.addEventListener('DOMContentLoaded', function() {
+      document.querySelectorAll('pre code.language-mermaid, div.language-mermaid pre code').forEach(function(codeBlock) {
+        const container = codeBlock.closest('div.language-mermaid') || codeBlock.parentElement;
+        const pre = document.createElement('pre');
+        pre.className = 'mermaid';
+        pre.textContent = codeBlock.textContent;
+        container.replaceWith(pre);
+      });
+      mermaid.run();
+    });
+  </script>
+</head>
+<body><header class="site-header" role="banner">
+  <div class="wrapper">
+    <a class="site-title" rel="author" href="/blog/">Hyun&#39;s Tech Blog</a>
+
+    <nav class="site-nav">
+      <input type="checkbox" id="nav-trigger" class="nav-trigger" />
+      <label for="nav-trigger">
+        <span class="menu-icon">
+          <svg viewBox="0 0 18 15" width="18px" height="15px">
+            <path d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.032C17.335,0,18,0.665,18,1.484L18,1.484z M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.032C17.335,6.031,18,6.696,18,7.516L18,7.516z M18,13.516C18,14.335,17.335,15,16.516,15H1.484 C0.665,15,0,14.335,0,13.516l0,0c0-0.82,0.665-1.483,1.484-1.483h15.032C17.335,12.031,18,12.695,18,13.516L18,13.516z"/>
+          </svg>
+        </span>
+      </label>
+
+      <div class="trigger">
+        <a class="page-link" href="/blog/search/">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle;">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.35-4.35"></path>
+          </svg>
+        </a><a class="page-link" href="/blog/">Home</a><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                Security
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Mobile/">Mobile</a><a class="dropdown-item" href="/blog/Network/">Network</a><a class="dropdown-item" href="/blog/System/">System</a></div>
+            </div><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                AI
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Llm/">Llm</a></div>
+            </div><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                Android
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Architecture/">Architecture</a></div>
+            </div><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                Tools
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Python/">Python</a></div>
+            </div><a class="page-link" href="/blog/about">About</a><a class="page-link" href="/llm-lab/">LLM Lab</a>
+        <a class="page-link" href="/games/">Games</a>
+      </div>
+    </nav>
+  </div>
+</header>
+<main class="page-content" aria-label="Content">
+      <div class="wrapper">
+        <article class="post h-entry" itemscope itemtype="http://schema.org/BlogPosting">
+
+  <header class="post-header">
+    <h1 class="post-title p-name" itemprop="name headline">Simple Android Architecture : Testing efficiently with Android X</h1>
+    <p class="post-meta">
+      <time class="dt-published" datetime="2023-12-22T16:05:37+00:00" itemprop="datePublished">Dec 22, 2023
+      </time></p><div class="post-categories"><a href="/blog/Android/" class="post-category-badge">Android</a><span class="category-separator">›</span><a href="/blog/Architecture/" class="post-category-badge">Architecture</a></div></header><img src="/blog/assets/images/posts/thumbnails/android-testing.png" alt="Simple Android Architecture : Testing efficiently with Android X" class="post-thumbnail" itemprop="image"><div class="post-content e-content" itemprop="articleBody">
+    <p>This is one of <a href="https://github.com/dss99911/kotlin-simple-architecture/tree/android-architecture">series of Simple Android Architecture</a>. and you can check sample code there.</p>
+
+<h2 id="index">Index</h2>
+
+<ul>
+  <li>Merit and Demerit of testing</li>
+  <li>Requirement for testing</li>
+  <li>How to achieve the requirements</li>
+  <li>How to test</li>
+  <li>Thinking about TDD</li>
+  <li>Thinking about whole testing of client and server</li>
+</ul>
+
+<h1 id="merit-and-demerit-of-testing">Merit and Demerit of testing</h1>
+
+<p>When I develop android application, I felt skeptical about testing by the reason below</p>
+
+<ul>
+  <li>It’s simpler to test by running application.</li>
+  <li>android test is difficult and taking time comparing to importance.</li>
+  <li>QA team test and find bug, developers fix bug. There was not much need to test deeply by developer.</li>
+  <li>It’s more important to learn other technology comparing to testing</li>
+  <li>Design easily changed, we don’t have time to maintain testing code.</li>
+</ul>
+
+<p>But, I felt the necessity below as well</p>
+
+<ul>
+  <li>I developed and tested the code<br />
+  =&gt; found a bug and fixed<br />
+  =&gt; I can’t ensure the changed code is fine.<br />
+  =&gt; choose one of the below
+    <ol>
+      <li>To test all manually again</li>
+      <li>To believe QA find bug if exists</li>
+      <li>To pray no issue occurs.</li>
+    </ol>
+  </li>
+  <li>I completed and tested the code<br />
+  =&gt; code looks not good, want to refactor<br />
+  =&gt; I worry bug occurs by the refactoring<br />
+  =&gt; choose one of the below
+    <ol>
+      <li>To refactor and test all again and take a lot of time.</li>
+      <li>Not to refactor and make spaghetti code which difficult to maintain.</li>
+    </ol>
+  </li>
+  <li>The time to build apk get longger whenever app get bigger. so, manual testing time increase as well</li>
+  <li>in some feature, it was difficult to make testing environment. in this case, I had to modify the code to test and rollback after test completed.</li>
+</ul>
+
+<h1 id="requirement-for-testing">Requirement for testing</h1>
+
+<p>Well, I showed the merit and demerit of testing.</p>
+
+<p>But, still I can’t feel testing is required.</p>
+
+<p>So, I decided that if some condition below is satisfied, I will do testing.</p>
+
+<ol>
+  <li>Whenever writing test case, It’s not easy to make mock. mock code should be minimized.</li>
+  <li>The mock code should be able to be used on manual testing as well</li>
+  <li>Reduce duplicate and boiler plate code of product as much as possible. in order to reduce test code for duplicate and boiler plate code as well.</li>
+  <li>Writing test code should be easy. even novice also should test easily without deep technical understanding. in order for all developers in company to test without much knowledge</li>
+</ol>
+
+<h1 id="how-to-achieve-the-requirements">How to achieve the requirements</h1>
+
+<p>Then, Let’s see how to achieve the requirement above.</p>
+
+<h2 id="whenever-writing-test-case-its-not-easy-to-make-mock-mock-code-should-be-minimized">Whenever writing test case, It’s not easy to make mock. mock code should be minimized.</h2>
+
+<p>Let’s think about mock. why do we need mock?<br />
+Let’s say A class refer to B class.<br />
+If we test A class, B class may not work properly. so, for testing A, it’s ideal to remove dependency to B by mocking and test A only.</p>
+
+<p>But, There are several components. api, database, repository, use-case, ViewModel, Fragment, Activity.</p>
+
+<p>A lot of mock codes are required for each components to separate each others.</p>
+
+<p>To remove dependency is good. but there is possibility that the mock code also not correct.</p>
+
+<p>Then, how about not using mock and just refers to B class?<br />
+I think it’s fine if B class is already tested.</p>
+
+<p>But, some classes need mock. when we test A class, if we can’t control B class.<br />
+if B class has b() function. and it can returns 1, 2, 3. but if we can’t make the b() to return all of 1, 2, 3, we need mock to test all return cases</p>
+
+<p><strong>Mock required Examples</strong></p>
+
+<ul>
+  <li>If the api is not prepared yet, we need the mock to test.</li>
+  <li>If the application we develop is a simple todo app, we can add and delete task, and set the task completed or active. in this case, we don’t need mock.</li>
+  <li>But, if it’s loan application to lend money. It depends on server status like the loan application is approved or not, the disbursal is completed or not. about disbursal, we can wait until it’s completed. but loan application is related to user’s credit, and we can’t make mock of user’s credit. if dev server provide the api which control user’s credit, we can test it without the mock.</li>
+</ul>
+
+<p>Whether we can control the api return or not. we can’t ensure that the api always stable. and, also it’s slow.</p>
+
+<p>So, we need api mock.<br />
+But, other components don’t need mock as we can control it(if it’s database, we can control by inserting and deleting)</p>
+
+<p>you can check the mock example <a href="https://github.com/dss99911/simple-android-architecture/blob/711a705fb1c19f7c01908a8887674db0758cbb6c/sample-testing-codelab/src/mock/java/com/example/android/architecture/blueprints/todoapp/data/source/remote/MockTaskApi.kt">here</a>. normally it’s called ‘fake’ instead of ‘mock’. <a href="https://www.martinfowler.com/articles/mocksArentStubs.html">the difference of ‘fake’ and ‘mock’</a></p>
+
+<p>Well, now I minimized the mock code to just api.</p>
+
+<h2 id="the-mock-code-should-be-able-to-be-used-on-manual-testing">The mock code should be able to be used on manual testing</h2>
+
+<p>for testing, only api mock is required.</p>
+
+<p>It means that, if there is api mock, we can run application with the mock. and can test manually as well. so that, even if we are not familiar with making testing code, or not sure if testing code is correct. we can test manually.</p>
+
+<p>Normally, when we test with mock data, we modify the code. and after test, we rollback the code.</p>
+
+<p>Think about mock api. it’s similar to dev api. so, we can consider mock api is one of testing server.</p>
+
+<p>So, If you have staging flavor of Dev, and Prod. just add Mock flavor.</p>
+
+<p>and add your mock api class on mock flavor, inject the mock api.<br />
+now, you don’t need to rollback the code. and whenever you want to test with the mock api. just change the flavor to Mock and test.</p>
+
+<h2 id="reduce-duplicate-and-boiler-plate-code-as-much-as-possible-in-order-to-reduce-test-code-for-duplicate-and-boiler-plate-code-as-well">Reduce duplicate and boiler plate code as much as possible. in order to reduce test code for duplicate and boiler plate code as well.</h2>
+
+<p>There are articles and samples <a href="https://github.com/dss99911/simple-android-architecture#articles">here</a>. you can see how to reduce boilerplate. so that, able to test on business logic only.</p>
+
+<h2 id="writing-test-code-should-be-easy-even-novice-also-easily-test-without-deep-technical-understanding">Writing test code should be easy. even novice also easily test without deep technical understanding.</h2>
+
+<p>I wrote base testing code for testing easily.<br />
+You can check how to use it by the sample</p>
+
+<ul>
+  <li><a href="https://github.com/dss99911/simple-android-architecture/blob/0632fac7645cecac521d732f44ae1ae0d63534b3/sample-testing-codelab/src/androidTest/java/com/example/android/architecture/blueprints/todoapp/tasks/TasksFragmentTest.kt">Fragment test</a> : You can see that companion object’s function is used by fragment test and activity test both. so, ActivityTest doesn’t need to know each Fragment’s view’s id or text. just use Fragment’s test function.</li>
+  <li><a href="https://github.com/dss99911/simple-android-architecture/blob/6e2b09c422b3afade0bfc27941011b10d04a0bd3/sample-testing-codelab/src/androidTest/java/com/example/android/architecture/blueprints/todoapp/TasksActivityTest.kt">Activity integration test</a></li>
+  <li><a href="https://github.com/dss99911/simple-android-architecture/blob/40f2a9e9b28827ab8b0314414ca10cb308373e1e/sample-testing-codelab/src/test/java/com/example/android/architecture/blueprints/todoapp/tasks/TasksViewModelTest.kt">ViewModel test</a></li>
+  <li><a href="https://github.com/dss99911/simple-android-architecture/blob/574c3763972bc7b639e9f99a48ad8965d4c04f68/sample-testing-codelab/src/test/java/com/example/android/architecture/blueprints/todoapp/data/source/remote/TaskApiTest.kt">Api test</a></li>
+  <li><a href="https://github.com/dss99911/simple-android-architecture/blob/e1282e473373eb91e738306d273fa48593a86b8a/sample-testing-codelab/src/test/java/com/example/android/architecture/blueprints/todoapp/data/source/local/TasksDaoTest.kt">Database test</a></li>
+</ul>
+
+<h1 id="how-to-test">How to test</h1>
+
+<p>If you want to learn how to test with Android X</p>
+
+<p>I recommend the code lab below. all my idea comes from/after these.</p>
+
+<p><a href="https://codelabs.developers.google.com/codelabs/advanced-android-kotlin-training-testing-basics/#0">Android code lab : Testing basics</a></p>
+
+<p><a href="https://codelabs.developers.google.com/codelabs/advanced-android-kotlin-training-testing-test-doubles/index.html?index=..%2F..advanced-android-kotlin-training#0">Android code lab : Testing Advanced</a></p>
+
+<p><a href="https://codelabs.developers.google.com/codelabs/advanced-android-kotlin-training-testing-test-doubles/#0">Android code lab : Testing Advanced 2</a></p>
+
+<p>Additionally, I would like to explain how to test each component.</p>
+
+<p><strong>Api</strong></p>
+
+<ul>
+  <li>Test mock api class is working fine.</li>
+  <li>If you can control api returns on dev or prod server. you can test on that server as well.</li>
+</ul>
+
+<p><strong>ViewModel</strong></p>
+
+<ul>
+  <li>Every function has input and output.</li>
+  <li>But, in ViewModel, input and output is not clear comparing to function</li>
+  <li>So, It’s important to make input and output clear.</li>
+  <li>Input is event.
+    <ul>
+      <li>user action. ex) click</li>
+      <li>page event. ex) init, onStart, onActivityResult.</li>
+    </ul>
+  </li>
+  <li>Output is <em>value</em> of Livedata.</li>
+  <li>So, we have to make test case by each event. and assert result with Livedata.</li>
+</ul>
+
+<p><strong>Fragment</strong></p>
+
+<ul>
+  <li>Input is same with ViewModel’s output(LiveData)</li>
+  <li>Output is ui, or ui action like navigation or showing dialog, snackbar</li>
+  <li>we don’t mock input, so, need to make each case of input. and assert output.</li>
+</ul>
+
+<p><strong>Activity</strong></p>
+
+<ul>
+  <li>ViewModel, and Fragment test was just unit test to test whole case including exceptional case</li>
+  <li>with Activity, we test all of use cases</li>
+</ul>
+
+<p>You can run sample application and run testing code <a href="https://github.com/dss99911/kotlin-simple-architecture/tree/android-architecture/sample-testing-codelab">here</a></p>
+
+<h1 id="thinking-about-tdd">Thinking about TDD</h1>
+
+<p>When I try to apply TDD on real project,</p>
+
+<p>The biggest difficulty was that the design is not fixed and changed continuously even near the release date. and sometimes base structure was needed to change.</p>
+
+<p>so, It was not good to add testing code before coding, in case design is not fixed.</p>
+
+<p>I think the purpose of TDD is to list up the test cases and edge cases on the step of structure designing.</p>
+
+<p>When you design structure, you’ll consider various cases. and decide the structure and start to write code.</p>
+
+<p>But, whenever time flows. you’ll forget the various cases. and just focusing on ideal case only.</p>
+
+<p>So, It’s important to list up the all the cases(including edge case) in document. and when writing code and test, consider that.</p>
+
+<p>But, if you list up the all the cases in test class, instead of in document.<br />
+It doesn’t require document. and test class is for listing up all the cases.</p>
+
+<p>so, It’s TDD. that thinking about all the cases. and list up on the test class.<br />
+Then, which one to write first between code and test code, is not matter in my thinking.</p>
+
+<h1 id="thinking-about-whole-testing-of-client-and-server">Thinking about whole testing of client and server</h1>
+
+<p>I mentioned on the above that If dev server provide test api which control some condition. we don’t need mock class.</p>
+
+<p>But, there are more benefit from the test api.</p>
+
+<ul>
+  <li>whole integration testing available including client and server.<br />
+  Whenever, server or client is changed, we can run the client testing code with dev server. and verify that it’s working fine in all the use cases.</li>
+  <li>Manual testing, and QA testing also requires the function to control some condition to test all the cases. normally CMS website provide that function. so, it seems good that service api’s dev server provide test api, and both CMS dev web site, and app use the test api to control the condition.</li>
+</ul>
+
+<p>so that, QA and testing code can verify all the test cases easily.</p>
+
+<p>You can check code on <a href="https://github.com/dss99911/kotlin-simple-architecture/tree/android-architecture">this repository</a></p>
+
+  </div>
+
+
+
+
+
+
+<div class="related-posts">
+  <h2>Related Posts</h2>
+  <ul class="related-posts-list">
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/security/mobile/2026/01/25/adb-wireless-debugging-security.html">
+                <span class="related-post-title">Android ADB 무선 디버깅 완전 정리 - 보안 모델과 현실적인 대응 전략</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">security</span>
+                  <span class="related-post-date">2026-01-25</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/android/architecture/2023/12/23/reduce-boiler-plate-code.html">
+                <span class="related-post-title">Simple Android Architecture : MVVM concept and reduce boilerplate code on Activity/Fragment/ViewModel</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">android</span>
+                  <span class="related-post-date">2023-12-23</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/android/architecture/2023/12/22/simple-architecture-refactoring-to-new-arhictecture.html">
+                <span class="related-post-title">Simple Android Architecture : Refactoring to new architecture</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">android</span>
+                  <span class="related-post-date">2023-12-22</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/android/architecture/2023/12/20/coroutine-retrofit.html">
+                <span class="related-post-title">Android Coroutine API Call and Error Handling in Retrofit2</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">android</span>
+                  <span class="related-post-date">2023-12-20</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+
+    
+  </ul>
+</div>
+
+<style>
+.related-posts {
+  margin-top: 50px;
+  padding-top: 30px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.related-posts h2 {
+  margin-bottom: 20px;
+  font-size: 1.4em;
+  color: #333;
+}
+
+.related-posts-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 15px;
+}
+
+.related-post-item {
+  background: #f8f9fa;
+  border-radius: 8px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.related-post-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.related-post-item a {
+  display: block;
+  padding: 15px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.related-post-title {
+  display: block;
+  font-weight: 600;
+  color: #0366d6;
+  margin-bottom: 8px;
+  font-size: 0.95em;
+  line-height: 1.4;
+}
+
+.related-post-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8em;
+  color: #666;
+}
+
+.related-post-category {
+  background: #e0e0e0;
+  padding: 2px 8px;
+  border-radius: 4px;
+  text-transform: capitalize;
+}
+
+@media (max-width: 600px) {
+  .related-posts-list {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+<section class="post-comments">
+  <h2>Comments</h2>
+  <script src="https://giscus.app/client.js"
+          data-repo="dss99911/dss99911.github.io"
+          data-repo-id="R_kgDOK1J8gQ"
+          data-category="Announcements"
+          data-category-id="DIC_kwDOK1J8gc4C0Sct"
+          data-mapping="pathname"
+          data-strict="0"
+          data-reactions-enabled="1"
+          data-emit-metadata="0"
+          data-input-position="top"
+          data-theme="preferred_color_scheme"
+          data-lang="ko"
+          data-loading="lazy"
+          crossorigin="anonymous"
+          async>
+  </script>
+</section>
+
+<style>
+.post-comments {
+  margin-top: 60px;
+  padding-top: 30px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.post-comments h2 {
+  margin-bottom: 20px;
+  font-size: 1.5em;
+}
+</style>
+<a class="u-url" href="/blog/android/architecture/2023/12/22/testing-efficiently.html" hidden></a>
+</article>
+
+      </div>
+    </main><footer class="site-footer h-card">
+  <data class="u-url" href="/blog/"></data>
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Hyun&#39;s Tech Blog</h2>
+
+    <div class="footer-col-wrapper">
+      <div class="footer-col footer-col-1">
+        <ul class="contact-list">
+          <li class="p-name">Hyun&#39;s Tech Blog</li><li><a class="u-email" href="mailto:dss99911@gmail.com">dss99911@gmail.com</a></li></ul>
+      </div>
+
+      <div class="footer-col footer-col-2"><ul class="social-media-list"><li><a href="https://github.com/dss99911"><svg class="svg-icon"><use xlink:href="/blog/assets/minima-social-icons.svg#github"></use></svg> <span class="username">dss99911</span></a></li></ul>
+</div>
+
+      <div class="footer-col footer-col-3">
+        <p>보안과 AI 활용 팁을 공유하는 Hyun의 기술 블로그. macOS·Linux 보안 모델, 네트워크·인증, 모바일 보안, AI 에이전트 자동화.</p>
+        <p><a href="/blog/privacy-policy/">Privacy Policy</a> · <a href="/blog/contact/">Contact</a></p>
+      </div>
+    </div>
+
+  </div>
+
+</footer>
+</body>
+
+</html>

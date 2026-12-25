@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/x-icon" href="/blog/favicon.ico">
+  <link rel="icon" type="image/png" sizes="512x512" href="/blog/assets/images/favicon-512.png">
+  <link rel="apple-touch-icon" href="/blog/assets/images/favicon-512.png"><!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>맥북에서 LLM 직접 학습하기 6 — 양자화: 가중치를 적은 비트로 저장하기 | Hyun’s Tech Blog</title>
+<meta name="generator" content="Jekyll v4.3.2" />
+<meta property="og:title" content="맥북에서 LLM 직접 학습하기 6 — 양자화: 가중치를 적은 비트로 저장하기" />
+<meta property="og:locale" content="ko" />
+<meta name="description" content="직접 구현한 양자화에서 int8 은 손실 없이 크기를 절반으로, int4 는 그룹 스케일로 품질을 지켰고, MLX 4bit 로 SmolLM2-135M 의 생성 속도가 1.9배가 됐습니다." />
+<meta property="og:description" content="직접 구현한 양자화에서 int8 은 손실 없이 크기를 절반으로, int4 는 그룹 스케일로 품질을 지켰고, MLX 4bit 로 SmolLM2-135M 의 생성 속도가 1.9배가 됐습니다." />
+<link rel="canonical" href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-06-quantize.html" />
+<meta property="og:url" content="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-06-quantize.html" />
+<meta property="og:site_name" content="Hyun’s Tech Blog" />
+<meta property="og:image" content="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/06_quant_tradeoff.png" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2026-12-08T03:16:00+00:00" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta property="twitter:image" content="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/06_quant_tradeoff.png" />
+<meta property="twitter:title" content="맥북에서 LLM 직접 학습하기 6 — 양자화: 가중치를 적은 비트로 저장하기" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2026-12-08T03:16:00+00:00","datePublished":"2026-12-08T03:16:00+00:00","description":"직접 구현한 양자화에서 int8 은 손실 없이 크기를 절반으로, int4 는 그룹 스케일로 품질을 지켰고, MLX 4bit 로 SmolLM2-135M 의 생성 속도가 1.9배가 됐습니다.","headline":"맥북에서 LLM 직접 학습하기 6 — 양자화: 가중치를 적은 비트로 저장하기","image":"https://jeonghyeon.kim/blog/assets/images/posts/llm-study/06_quant_tradeoff.png","mainEntityOfPage":{"@type":"WebPage","@id":"https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-06-quantize.html"},"url":"https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-06-quantize.html"}</script>
+<!-- End Jekyll SEO tag -->
+<link rel="stylesheet" href="/blog/assets/main.css">
+  <link rel="stylesheet" href="/blog/assets/css/styles.css?v=1798186252"><link type="application/atom+xml" rel="alternate" href="https://jeonghyeon.kim/blog/feed.xml" title="Hyun&apos;s Tech Blog" /><!-- Google AdSense -->
+  <meta name="google-adsense-account" content="ca-pub-9477841224623557">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9477841224623557" crossorigin="anonymous"></script>
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-GHZP83W9JE"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    gtag('config', 'G-GHZP83W9JE');
+  </script>
+
+  <!-- Mermaid Diagram Support -->
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: false });
+
+    // Convert Jekyll code blocks to mermaid diagrams
+    document.addEventListener('DOMContentLoaded', function() {
+      document.querySelectorAll('pre code.language-mermaid, div.language-mermaid pre code').forEach(function(codeBlock) {
+        const container = codeBlock.closest('div.language-mermaid') || codeBlock.parentElement;
+        const pre = document.createElement('pre');
+        pre.className = 'mermaid';
+        pre.textContent = codeBlock.textContent;
+        container.replaceWith(pre);
+      });
+      mermaid.run();
+    });
+  </script>
+</head>
+<body><header class="site-header" role="banner">
+  <div class="wrapper">
+    <a class="site-title" rel="author" href="/blog/">Hyun&#39;s Tech Blog</a>
+
+    <nav class="site-nav">
+      <input type="checkbox" id="nav-trigger" class="nav-trigger" />
+      <label for="nav-trigger">
+        <span class="menu-icon">
+          <svg viewBox="0 0 18 15" width="18px" height="15px">
+            <path d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.032C17.335,0,18,0.665,18,1.484L18,1.484z M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.032C17.335,6.031,18,6.696,18,7.516L18,7.516z M18,13.516C18,14.335,17.335,15,16.516,15H1.484 C0.665,15,0,14.335,0,13.516l0,0c0-0.82,0.665-1.483,1.484-1.483h15.032C17.335,12.031,18,12.695,18,13.516L18,13.516z"/>
+          </svg>
+        </span>
+      </label>
+
+      <div class="trigger">
+        <a class="page-link" href="/blog/search/">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle;">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.35-4.35"></path>
+          </svg>
+        </a><a class="page-link" href="/blog/">Home</a><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                Security
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Mobile/">Mobile</a><a class="dropdown-item" href="/blog/Network/">Network</a><a class="dropdown-item" href="/blog/System/">System</a></div>
+            </div><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                AI
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Llm/">Llm</a></div>
+            </div><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                Android
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Architecture/">Architecture</a></div>
+            </div><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                Tools
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Python/">Python</a></div>
+            </div><a class="page-link" href="/blog/about">About</a><a class="page-link" href="/llm-lab/">LLM Lab</a>
+        <a class="page-link" href="/games/">Games</a>
+      </div>
+    </nav>
+  </div>
+</header>
+<main class="page-content" aria-label="Content">
+      <div class="wrapper">
+        <article class="post h-entry" itemscope itemtype="http://schema.org/BlogPosting">
+
+  <header class="post-header">
+    <h1 class="post-title p-name" itemprop="name headline">맥북에서 LLM 직접 학습하기 6 — 양자화: 가중치를 적은 비트로 저장하기</h1>
+    <p class="post-meta">
+      <time class="dt-published" datetime="2026-12-08T03:16:00+00:00" itemprop="datePublished">Dec 8, 2026
+      </time></p><div class="post-categories"><span class="post-category-badge">ai</span><span class="category-separator">›</span><a href="/blog/Llm/" class="post-category-badge">Llm</a></div></header><img src="/blog/assets/images/posts/llm-study/06_quant_tradeoff.png" alt="맥북에서 LLM 직접 학습하기 6 — 양자화: 가중치를 적은 비트로 저장하기" class="post-thumbnail" itemprop="image"><div class="post-content e-content" itemprop="articleBody">
+    <blockquote>
+  <p>이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 6편입니다. 전체 구성은 <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html">개요</a>에 있습니다.</p>
+</blockquote>
+
+<blockquote>
+  <p>직접 만든 모델에서 int8 은 크기를 절반(23.1 → 12.5MB)으로 줄이면서 손실이 전혀 없었습니다(perplexity 5.99 그대로). int4 는 <strong>32개씩 묶어 스케일을 따로 두면</strong>(group-32) 6.06 으로 거의 유지됐지만, 행렬 전체에 스케일 하나를 쓰면 6.47 로 나빠졌습니다. 공개 모델 SmolLM2-135M 을 MLX 로 4bit 양자화하면 크기 −71%, 생성 속도 ×1.9 가 됐고, perplexity 는 8.20 → 11.36 으로 꽤 나빠졌습니다.</p>
+</blockquote>
+
+<h2 id="이-단계에서-하는-일">이 단계에서 하는 일</h2>
+
+<pre><code class="language-mermaid">flowchart LR
+    W["fp16 가중치&lt;br/&gt;예#58; 0.0213#44; -0.0871#44; ..."] --&gt; S["스케일 계산&lt;br/&gt;그룹 최댓값 / 7"]
+    S --&gt; Q["반올림해서 정수로&lt;br/&gt;-8 ... 7 #40;int4#41;"]
+    Q --&gt; ST["저장#58; 정수 4bit #43; 그룹당 스케일 16bit"]
+    ST --&gt; D["추론 시 복원&lt;br/&gt;정수 #215; 스케일"]
+    D --&gt; E["오차 #61; 원래값 - 복원값"]
+</code></pre>
+
+<ul>
+  <li>6a 직접 구현: 1편 모델의 모든 Linear 가중치를 양자화했다가 바로 복원(“fake quant”)해서 품질 손실만 잽니다.</li>
+  <li>6b 실제 도구: <code class="language-plaintext highlighter-rouge">mlx_lm.convert</code> 로 <code class="language-plaintext highlighter-rouge">HuggingFaceTB/SmolLM2-135M-Instruct</code> 를 fp16 / 8bit / 4bit 로 변환해 크기·속도·품질을 측정합니다.</li>
+</ul>
+
+<h2 id="핵심-코드">핵심 코드</h2>
+
+<p>대칭 반올림 양자화 함수 하나로 세 방식(행렬 전체, 행마다, 그룹마다)을 모두 표현합니다. 차이는 스케일을 몇 개의 값마다 하나씩 두느냐뿐입니다.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="k">def</span> <span class="nf">quantize</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="n">bits</span><span class="p">,</span> <span class="n">group</span><span class="o">=</span><span class="bp">None</span><span class="p">,</span> <span class="n">per_channel</span><span class="o">=</span><span class="bp">False</span><span class="p">):</span>
+    <span class="sh">"""</span><span class="s">Symmetric round-to-nearest. Returns de-quantized weights.</span><span class="sh">"""</span>
+    <span class="n">qmax</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">**</span> <span class="p">(</span><span class="n">bits</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+    <span class="k">if</span> <span class="n">group</span><span class="p">:</span>
+        <span class="n">shp</span> <span class="o">=</span> <span class="n">w</span><span class="p">.</span><span class="n">shape</span>
+        <span class="n">g</span> <span class="o">=</span> <span class="n">w</span><span class="p">.</span><span class="nf">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">group</span><span class="p">)</span>
+        <span class="n">scale</span> <span class="o">=</span> <span class="n">g</span><span class="p">.</span><span class="nf">abs</span><span class="p">().</span><span class="nf">amax</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdim</span><span class="o">=</span><span class="bp">True</span><span class="p">).</span><span class="nf">clamp</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">)</span> <span class="o">/</span> <span class="n">qmax</span>
+        <span class="nf">return </span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="nf">clamp</span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="nf">round</span><span class="p">(</span><span class="n">g</span> <span class="o">/</span> <span class="n">scale</span><span class="p">),</span> <span class="o">-</span><span class="n">qmax</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">qmax</span><span class="p">)</span> <span class="o">*</span> <span class="n">scale</span><span class="p">).</span><span class="nf">reshape</span><span class="p">(</span><span class="n">shp</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">per_channel</span><span class="p">:</span>
+        <span class="n">scale</span> <span class="o">=</span> <span class="n">w</span><span class="p">.</span><span class="nf">abs</span><span class="p">().</span><span class="nf">amax</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdim</span><span class="o">=</span><span class="bp">True</span><span class="p">).</span><span class="nf">clamp</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">)</span> <span class="o">/</span> <span class="n">qmax</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">scale</span> <span class="o">=</span> <span class="n">w</span><span class="p">.</span><span class="nf">abs</span><span class="p">().</span><span class="nf">max</span><span class="p">().</span><span class="nf">clamp</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">)</span> <span class="o">/</span> <span class="n">qmax</span>
+    <span class="k">return</span> <span class="n">torch</span><span class="p">.</span><span class="nf">clamp</span><span class="p">(</span><span class="n">torch</span><span class="p">.</span><span class="nf">round</span><span class="p">(</span><span class="n">w</span> <span class="o">/</span> <span class="n">scale</span><span class="p">),</span> <span class="o">-</span><span class="n">qmax</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">qmax</span><span class="p">)</span> <span class="o">*</span> <span class="n">scale</span>
+</code></pre></div></div>
+
+<p>MLX 쪽은 한 줄입니다.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="nf">convert</span><span class="p">(</span><span class="sh">"</span><span class="s">HuggingFaceTB/SmolLM2-135M-Instruct</span><span class="sh">"</span><span class="p">,</span> <span class="n">mlx_path</span><span class="o">=</span><span class="n">path</span><span class="p">,</span> <span class="n">quantize</span><span class="o">=</span><span class="bp">True</span><span class="p">,</span> <span class="n">q_bits</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">q_group_size</span><span class="o">=</span><span class="mi">64</span><span class="p">)</span>
+</code></pre></div></div>
+
+<h2 id="6a-직접-구현한-양자화-114m-모델">6a. 직접 구현한 양자화 (11.4M 모델)</h2>
+
+<table>
+  <thead>
+    <tr>
+      <th>방식</th>
+      <th>크기</th>
+      <th>검증 perplexity</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>fp16 (기준)</td>
+      <td>23.06 MB</td>
+      <td>5.99</td>
+    </tr>
+    <tr>
+      <td>int8 행(채널)마다 스케일</td>
+      <td>12.49 MB</td>
+      <td><strong>5.99</strong></td>
+    </tr>
+    <tr>
+      <td>int4 행렬 전체에 스케일 1개</td>
+      <td>7.14 MB</td>
+      <td>6.47</td>
+    </tr>
+    <tr>
+      <td>int4 32개 그룹마다 스케일</td>
+      <td>7.80 MB</td>
+      <td><strong>6.06</strong></td>
+    </tr>
+    <tr>
+      <td>int3 32개 그룹마다 스케일</td>
+      <td>6.48 MB</td>
+      <td>6.39</td>
+    </tr>
+    <tr>
+      <td>int2 32개 그룹마다 스케일</td>
+      <td>5.15 MB</td>
+      <td>18.20</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>(임베딩 행렬은 fp16 으로 남겨서, 크기가 비트 수에 정확히 비례하지는 않습니다.)</p>
+
+<p><img src="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/06_quant_weights.png" alt="weights" /></p>
+
+<ul>
+  <li><strong>왼쪽</strong>: MLP 행렬 하나의 가중치 분포. 대부분 0 근처에 몰려 있습니다. 주황 선이 “행렬 전체 스케일” int4 의 16개 눈금입니다. 극단값 하나가 스케일을 정하기 때문에 눈금이 넓게 퍼지고, 정작 가중치가 몰린 0 근처에는 눈금이 몇 개 없습니다.</li>
+  <li><strong>오른쪽</strong>: 한 행의 가중치 64개를 반올림한 결과. 그룹별 스케일(파랑)은 원래 값(회색)을 잘 따라가고, 전체 스케일(주황)은 여러 값이 0 으로 뭉개집니다.</li>
+</ul>
+
+<p><img src="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/06_quant_tradeoff.png" alt="tradeoff" /></p>
+
+<p>파랑은 그룹·기준 방식, 주황은 그룹 없이 스케일을 쓰는 방식입니다. int4 group-32 는 그룹마다 스케일을 저장하는 비용으로 0.66MB 가 늘지만 품질은 거의 그대로입니다. GGUF 의 Q4 계열, MLX 의 q4, GPTQ/AWQ 모두 이 그룹 방식을 씁니다. int2 에서는 무너집니다.</p>
+
+<h2 id="6b-실제-모델-smollm2-135m-instruct--mlx">6b. 실제 모델: SmolLM2-135M-Instruct + MLX</h2>
+
+<p><img src="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/06_mlx.png" alt="mlx" /></p>
+
+<table>
+  <thead>
+    <tr>
+      <th>변형</th>
+      <th>디스크</th>
+      <th>최대 메모리</th>
+      <th>생성 속도</th>
+      <th>prefill 속도</th>
+      <th>perplexity</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>fp16</td>
+      <td>272.6 MB</td>
+      <td>608 MB</td>
+      <td>367 tok/s</td>
+      <td>4,560 tok/s</td>
+      <td>8.20</td>
+    </tr>
+    <tr>
+      <td>8bit (group 64)</td>
+      <td>146.6 MB</td>
+      <td>457 MB</td>
+      <td>480 tok/s</td>
+      <td>3,496 tok/s</td>
+      <td>8.17</td>
+    </tr>
+    <tr>
+      <td>4bit (group 64)</td>
+      <td>79.4 MB</td>
+      <td>391 MB</td>
+      <td><strong>682 tok/s</strong></td>
+      <td>3,678 tok/s</td>
+      <td>11.36</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>질문 <code class="language-plaintext highlighter-rouge">What is the capital of France? Answer in one sentence.</code> 에 세 변형 모두 <code class="language-plaintext highlighter-rouge">The capital of France is Paris.</code> 라고 답했습니다.</p>
+
+<p>(속도는 200토큰 생성 3회의 중앙값입니다. perplexity 는 TinyStories 마지막 2만 글자로 쟀습니다. 최대 메모리는 생성과 perplexity 계산 중 가장 높았던 값입니다.)</p>
+
+<h2 id="읽는-법">읽는 법</h2>
+
+<ol>
+  <li><strong>생성(decode)은 빨라지고 prefill 은 약간 느려졌습니다(실측).</strong> 일반적인 설명은 이렇습니다(이 실습에서 따로 검증하지는 않았습니다). 배치 1 생성은 토큰마다 가중치 전체를 메모리에서 읽어야 해서 읽기 속도가 병목이고, 가중치가 작아지면 그만큼 빨라집니다. prefill(프롬프트를 한꺼번에 처리)은 계산이 병목이라, 정수를 실수로 되돌리는 계산이 더해지는 만큼 느려집니다.</li>
+  <li><strong>작은 모델일수록 양자화에 약합니다.</strong> 135M 모델은 4bit 에서 perplexity 가 39% 나빠졌습니다. 7B 이상 모델은 4bit 에서도 손실이 훨씬 작다고 알려져 있습니다(이 실습에서는 재보지 않았습니다). 작은 모델일수록 파라미터 하나하나에 실린 정보가 많아서 반올림 오차의 영향이 크다고 설명됩니다.</li>
+  <li><strong>간단한 질문의 정답만으로는 품질 손실이 안 보입니다.</strong> 세 변형이 같은 답을 했지만 perplexity 는 확실히 다릅니다. 양자화 평가는 정량 지표로 해야 합니다.</li>
+  <li><strong>이번 실습은 “학습 후 양자화”(PTQ) 입니다.</strong> 학습 중에 양자화 오차를 미리 겪게 하는 QAT, 활성값 분포를 보고 보정하는 GPTQ/AWQ 같은 방법은 같은 비트에서 품질을 더 지킵니다.</li>
+</ol>
+
+<h2 id="직접-해볼-실험">직접 해볼 실험</h2>
+
+<ul>
+  <li>그룹 크기를 128, 8 로 바꿔 크기·품질 변화 보기</li>
+  <li>MLX 변환에서 <code class="language-plaintext highlighter-rouge">q_group_size=32</code> 를 써서 4bit perplexity 가 얼마나 회복되는지 보기</li>
+  <li>3편의 RL 모델을 int4 로 양자화한 뒤 덧셈 정답률이 유지되는지 보기 (정확한 계산 능력이 먼저 깨지는지)</li>
+</ul>
+
+<hr />
+
+<p><a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html">연재 개요</a> · 이전: <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-05-distill.html">5 — 증류</a> · 다음: <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-07-perf.html">7 — 성능 튜닝</a></p>
+
+  </div>
+
+
+
+
+
+
+<div class="related-posts">
+  <h2>Related Posts</h2>
+  <ul class="related-posts-list">
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/ai/llm/2026/12/25/llm-visual-lab.html">
+                <span class="related-post-title">브라우저에서 LLM을 직접 학습시켜 보는 학습실: 토크나이저부터 이미지 생성까지 20개 장</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">ai</span>
+                  <span class="related-post-date">2026-12-25</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/ai/llm/2026/12/08/llm-study-11-public-models.html">
+                <span class="related-post-title">맥북에서 LLM 직접 학습하기 11 — 공개 모델에 RL 과 증류: TRL GRPO, 360M → 135M</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">ai</span>
+                  <span class="related-post-date">2026-12-08</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/ai/llm/2026/12/08/llm-study-10-rlhf.html">
+                <span class="related-post-title">맥북에서 LLM 직접 학습하기 10 — RLHF: 보상 모델과 보상 해킹</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">ai</span>
+                  <span class="related-post-date">2026-12-08</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/ai/llm/2026/12/08/llm-study-09-dpo.html">
+                <span class="related-post-title">맥북에서 LLM 직접 학습하기 9 — DPO: 좋은 답·나쁜 답 쌍으로 학습하기</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">ai</span>
+                  <span class="related-post-date">2026-12-08</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+
+    
+  </ul>
+</div>
+
+<style>
+.related-posts {
+  margin-top: 50px;
+  padding-top: 30px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.related-posts h2 {
+  margin-bottom: 20px;
+  font-size: 1.4em;
+  color: #333;
+}
+
+.related-posts-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 15px;
+}
+
+.related-post-item {
+  background: #f8f9fa;
+  border-radius: 8px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.related-post-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.related-post-item a {
+  display: block;
+  padding: 15px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.related-post-title {
+  display: block;
+  font-weight: 600;
+  color: #0366d6;
+  margin-bottom: 8px;
+  font-size: 0.95em;
+  line-height: 1.4;
+}
+
+.related-post-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8em;
+  color: #666;
+}
+
+.related-post-category {
+  background: #e0e0e0;
+  padding: 2px 8px;
+  border-radius: 4px;
+  text-transform: capitalize;
+}
+
+@media (max-width: 600px) {
+  .related-posts-list {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+<section class="post-comments">
+  <h2>Comments</h2>
+  <script src="https://giscus.app/client.js"
+          data-repo="dss99911/dss99911.github.io"
+          data-repo-id="R_kgDOK1J8gQ"
+          data-category="Announcements"
+          data-category-id="DIC_kwDOK1J8gc4C0Sct"
+          data-mapping="pathname"
+          data-strict="0"
+          data-reactions-enabled="1"
+          data-emit-metadata="0"
+          data-input-position="top"
+          data-theme="preferred_color_scheme"
+          data-lang="ko"
+          data-loading="lazy"
+          crossorigin="anonymous"
+          async>
+  </script>
+</section>
+
+<style>
+.post-comments {
+  margin-top: 60px;
+  padding-top: 30px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.post-comments h2 {
+  margin-bottom: 20px;
+  font-size: 1.5em;
+}
+</style>
+<a class="u-url" href="/blog/ai/llm/2026/12/08/llm-study-06-quantize.html" hidden></a>
+</article>
+
+      </div>
+    </main><footer class="site-footer h-card">
+  <data class="u-url" href="/blog/"></data>
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Hyun&#39;s Tech Blog</h2>
+
+    <div class="footer-col-wrapper">
+      <div class="footer-col footer-col-1">
+        <ul class="contact-list">
+          <li class="p-name">Hyun&#39;s Tech Blog</li><li><a class="u-email" href="mailto:dss99911@gmail.com">dss99911@gmail.com</a></li></ul>
+      </div>
+
+      <div class="footer-col footer-col-2"><ul class="social-media-list"><li><a href="https://github.com/dss99911"><svg class="svg-icon"><use xlink:href="/blog/assets/minima-social-icons.svg#github"></use></svg> <span class="username">dss99911</span></a></li></ul>
+</div>
+
+      <div class="footer-col footer-col-3">
+        <p>보안과 AI 활용 팁을 공유하는 Hyun의 기술 블로그. macOS·Linux 보안 모델, 네트워크·인증, 모바일 보안, AI 에이전트 자동화.</p>
+        <p><a href="/blog/privacy-policy/">Privacy Policy</a> · <a href="/blog/contact/">Contact</a></p>
+      </div>
+    </div>
+
+  </div>
+
+</footer>
+</body>
+
+</html>

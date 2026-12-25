@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/x-icon" href="/blog/favicon.ico">
+  <link rel="icon" type="image/png" sizes="512x512" href="/blog/assets/images/favicon-512.png">
+  <link rel="apple-touch-icon" href="/blog/assets/images/favicon-512.png"><!-- Begin Jekyll SEO tag v2.8.0 -->
+<title>맥북에서 LLM 직접 학습하기 0 — 토크나이저: 글자를 숫자로 바꾸는 규칙 배우기 | Hyun’s Tech Blog</title>
+<meta name="generator" content="Jekyll v4.3.2" />
+<meta property="og:title" content="맥북에서 LLM 직접 학습하기 0 — 토크나이저: 글자를 숫자로 바꾸는 규칙 배우기" />
+<meta property="og:locale" content="ko" />
+<meta name="description" content="BPE 토크나이저를 직접 구현해 1788번의 merge 로 이야기 텍스트를 글자 3.68개당 토큰 1개로 압축하는 규칙을 0.5초 만에 학습했습니다." />
+<meta property="og:description" content="BPE 토크나이저를 직접 구현해 1788번의 merge 로 이야기 텍스트를 글자 3.68개당 토큰 1개로 압축하는 규칙을 0.5초 만에 학습했습니다." />
+<link rel="canonical" href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-00-tokenizer.html" />
+<meta property="og:url" content="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-00-tokenizer.html" />
+<meta property="og:site_name" content="Hyun’s Tech Blog" />
+<meta property="og:image" content="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/00_bpe.png" />
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="2026-12-08T03:10:00+00:00" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta property="twitter:image" content="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/00_bpe.png" />
+<meta property="twitter:title" content="맥북에서 LLM 직접 학습하기 0 — 토크나이저: 글자를 숫자로 바꾸는 규칙 배우기" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2026-12-08T03:10:00+00:00","datePublished":"2026-12-08T03:10:00+00:00","description":"BPE 토크나이저를 직접 구현해 1788번의 merge 로 이야기 텍스트를 글자 3.68개당 토큰 1개로 압축하는 규칙을 0.5초 만에 학습했습니다.","headline":"맥북에서 LLM 직접 학습하기 0 — 토크나이저: 글자를 숫자로 바꾸는 규칙 배우기","image":"https://jeonghyeon.kim/blog/assets/images/posts/llm-study/00_bpe.png","mainEntityOfPage":{"@type":"WebPage","@id":"https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-00-tokenizer.html"},"url":"https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-00-tokenizer.html"}</script>
+<!-- End Jekyll SEO tag -->
+<link rel="stylesheet" href="/blog/assets/main.css">
+  <link rel="stylesheet" href="/blog/assets/css/styles.css?v=1798186252"><link type="application/atom+xml" rel="alternate" href="https://jeonghyeon.kim/blog/feed.xml" title="Hyun&apos;s Tech Blog" /><!-- Google AdSense -->
+  <meta name="google-adsense-account" content="ca-pub-9477841224623557">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9477841224623557" crossorigin="anonymous"></script>
+
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-GHZP83W9JE"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    gtag('config', 'G-GHZP83W9JE');
+  </script>
+
+  <!-- Mermaid Diagram Support -->
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({ startOnLoad: false });
+
+    // Convert Jekyll code blocks to mermaid diagrams
+    document.addEventListener('DOMContentLoaded', function() {
+      document.querySelectorAll('pre code.language-mermaid, div.language-mermaid pre code').forEach(function(codeBlock) {
+        const container = codeBlock.closest('div.language-mermaid') || codeBlock.parentElement;
+        const pre = document.createElement('pre');
+        pre.className = 'mermaid';
+        pre.textContent = codeBlock.textContent;
+        container.replaceWith(pre);
+      });
+      mermaid.run();
+    });
+  </script>
+</head>
+<body><header class="site-header" role="banner">
+  <div class="wrapper">
+    <a class="site-title" rel="author" href="/blog/">Hyun&#39;s Tech Blog</a>
+
+    <nav class="site-nav">
+      <input type="checkbox" id="nav-trigger" class="nav-trigger" />
+      <label for="nav-trigger">
+        <span class="menu-icon">
+          <svg viewBox="0 0 18 15" width="18px" height="15px">
+            <path d="M18,1.484c0,0.82-0.665,1.484-1.484,1.484H1.484C0.665,2.969,0,2.304,0,1.484l0,0C0,0.665,0.665,0,1.484,0 h15.032C17.335,0,18,0.665,18,1.484L18,1.484z M18,7.516C18,8.335,17.335,9,16.516,9H1.484C0.665,9,0,8.335,0,7.516l0,0 c0-0.82,0.665-1.484,1.484-1.484h15.032C17.335,6.031,18,6.696,18,7.516L18,7.516z M18,13.516C18,14.335,17.335,15,16.516,15H1.484 C0.665,15,0,14.335,0,13.516l0,0c0-0.82,0.665-1.483,1.484-1.483h15.032C17.335,12.031,18,12.695,18,13.516L18,13.516z"/>
+          </svg>
+        </span>
+      </label>
+
+      <div class="trigger">
+        <a class="page-link" href="/blog/search/">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle;">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.35-4.35"></path>
+          </svg>
+        </a><a class="page-link" href="/blog/">Home</a><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                Security
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Mobile/">Mobile</a><a class="dropdown-item" href="/blog/Network/">Network</a><a class="dropdown-item" href="/blog/System/">System</a></div>
+            </div><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                AI
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Llm/">Llm</a></div>
+            </div><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                Android
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Architecture/">Architecture</a></div>
+            </div><div class="dropdown">
+              <a class="page-link dropdown-toggle" href="#">
+                Tools
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align: middle; margin-left: 2px;">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </a>
+              <div class="dropdown-menu"><a class="dropdown-item" href="/blog/Python/">Python</a></div>
+            </div><a class="page-link" href="/blog/about">About</a><a class="page-link" href="/llm-lab/">LLM Lab</a>
+        <a class="page-link" href="/games/">Games</a>
+      </div>
+    </nav>
+  </div>
+</header>
+<main class="page-content" aria-label="Content">
+      <div class="wrapper">
+        <article class="post h-entry" itemscope itemtype="http://schema.org/BlogPosting">
+
+  <header class="post-header">
+    <h1 class="post-title p-name" itemprop="name headline">맥북에서 LLM 직접 학습하기 0 — 토크나이저: 글자를 숫자로 바꾸는 규칙 배우기</h1>
+    <p class="post-meta">
+      <time class="dt-published" datetime="2026-12-08T03:10:00+00:00" itemprop="datePublished">Dec 8, 2026
+      </time></p><div class="post-categories"><span class="post-category-badge">ai</span><span class="category-separator">›</span><a href="/blog/Llm/" class="post-category-badge">Llm</a></div></header><img src="/blog/assets/images/posts/llm-study/00_bpe.png" alt="맥북에서 LLM 직접 학습하기 0 — 토크나이저: 글자를 숫자로 바꾸는 규칙 배우기" class="post-thumbnail" itemprop="image"><div class="post-content e-content" itemprop="articleBody">
+    <blockquote>
+  <p>이 글은 M5 맥북(32GB)에서 1,100만 파라미터 GPT 를 토크나이저부터 강화학습·증류·양자화까지 직접 학습해 보는 연재의 0편입니다. 전체 구성은 <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html">개요</a>에 있습니다.</p>
+</blockquote>
+
+<blockquote>
+  <p>모델은 글자를 모릅니다. 정수(토큰 id)만 봅니다. BPE 토크나이저는 “가장 자주 붙어 나오는 두 조각을 하나로 합친다”를 1788번 반복해서, 이야기 텍스트를 글자 수의 약 1/3.7 개 토큰으로 압축하는 규칙을 0.5초 만에 학습했습니다.</p>
+</blockquote>
+
+<h2 id="이-단계에서-하는-일">이 단계에서 하는 일</h2>
+
+<pre><code class="language-mermaid">flowchart LR
+    A["원문 텍스트"] --&gt; B["사전 분할&lt;br/&gt;단어#183;숫자#183;기호 덩어리로"]
+    B --&gt; C["UTF-8 바이트&lt;br/&gt;256종류로 시작"]
+    C --&gt; D["가장 흔한 인접 쌍 찾기"]
+    D --&gt; E["그 쌍을 새 토큰으로 합치기"]
+    E --&gt;|"어휘 2048개가 될 때까지 반복"| D
+    E --&gt; F["merge 규칙 목록 #61; 토크나이저"]
+</code></pre>
+
+<ul>
+  <li>데이터: TinyStories V2 검증 세트 (<code class="language-plaintext highlighter-rouge">roneneldan/TinyStories</code> 의 <code class="language-plaintext highlighter-rouge">TinyStoriesV2-GPT4-valid.txt</code>, 22.5MB, 이야기 27,630편). 3~4세 어휘로 쓰인 짧은 이야기 모음이라 작은 모델도 문법을 배울 수 있습니다.</li>
+  <li>라이브러리 없이 BPE 를 직접 구현했습니다 (GPT-2 방식의 바이트 단위 BPE + 숫자를 한 자리씩 자르는 Llama 방식 사전 분할).</li>
+</ul>
+
+<h2 id="핵심-코드">핵심 코드</h2>
+
+<p>BPE 학습의 본체입니다. 고유한 덩어리(chunk)마다 등장 횟수를 세어 두고, 가장 흔한 쌍을 새 id 로 합친 뒤 그 쌍이 들어 있던 덩어리의 쌍 개수만 갱신합니다.</p>
+
+<div class="language-python highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="n">counts</span> <span class="o">=</span> <span class="nc">Counter</span><span class="p">(</span><span class="n">PRETOKENIZE</span><span class="p">.</span><span class="nf">findall</span><span class="p">(</span><span class="n">text</span><span class="p">))</span>
+<span class="n">words</span> <span class="o">=</span> <span class="p">[</span><span class="nf">list</span><span class="p">(</span><span class="n">c</span><span class="p">.</span><span class="nf">encode</span><span class="p">(</span><span class="sh">"</span><span class="s">utf-8</span><span class="sh">"</span><span class="p">))</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">counts</span><span class="p">]</span>
+<span class="n">freqs</span> <span class="o">=</span> <span class="nf">list</span><span class="p">(</span><span class="n">counts</span><span class="p">.</span><span class="nf">values</span><span class="p">())</span>
+<span class="n">pair_counts</span> <span class="o">=</span> <span class="nf">defaultdict</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+<span class="n">where</span> <span class="o">=</span> <span class="nf">defaultdict</span><span class="p">(</span><span class="nb">set</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">w</span> <span class="ow">in</span> <span class="nf">enumerate</span><span class="p">(</span><span class="n">words</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="nf">zip</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="n">w</span><span class="p">[</span><span class="mi">1</span><span class="p">:]):</span>
+        <span class="n">pair_counts</span><span class="p">[</span><span class="n">p</span><span class="p">]</span> <span class="o">+=</span> <span class="n">freqs</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+        <span class="n">where</span><span class="p">[</span><span class="n">p</span><span class="p">].</span><span class="nf">add</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+<span class="n">merges</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="n">n_merges</span> <span class="o">=</span> <span class="n">vocab_size</span> <span class="o">-</span> <span class="mi">256</span> <span class="o">-</span> <span class="nf">len</span><span class="p">(</span><span class="n">specials</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nf">range</span><span class="p">(</span><span class="n">n_merges</span><span class="p">):</span>
+    <span class="n">best</span> <span class="o">=</span> <span class="nf">max</span><span class="p">(</span><span class="n">pair_counts</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">pair_counts</span><span class="p">.</span><span class="n">get</span><span class="p">)</span>   <span class="c1"># 가장 흔한 인접 쌍
+</span>    <span class="n">new_id</span> <span class="o">=</span> <span class="mi">256</span> <span class="o">+</span> <span class="n">k</span>
+    <span class="n">merges</span><span class="p">.</span><span class="nf">append</span><span class="p">(</span><span class="n">best</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nf">list</span><span class="p">(</span><span class="n">where</span><span class="p">[</span><span class="n">best</span><span class="p">]):</span>
+        <span class="n">w</span><span class="p">,</span> <span class="n">f</span> <span class="o">=</span> <span class="n">words</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">freqs</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="nf">zip</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="n">w</span><span class="p">[</span><span class="mi">1</span><span class="p">:]):</span>
+            <span class="n">pair_counts</span><span class="p">[</span><span class="n">p</span><span class="p">]</span> <span class="o">-=</span> <span class="n">f</span>
+            <span class="k">if</span> <span class="n">pair_counts</span><span class="p">[</span><span class="n">p</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="k">del</span> <span class="n">pair_counts</span><span class="p">[</span><span class="n">p</span><span class="p">]</span>
+        <span class="n">nw</span><span class="p">,</span> <span class="n">j</span> <span class="o">=</span> <span class="p">[],</span> <span class="mi">0</span>
+        <span class="k">while</span> <span class="n">j</span> <span class="o">&lt;</span> <span class="nf">len</span><span class="p">(</span><span class="n">w</span><span class="p">):</span>                          <span class="c1"># 쌍을 새 토큰 하나로 교체
+</span>            <span class="k">if</span> <span class="n">j</span> <span class="o">&lt;</span> <span class="nf">len</span><span class="p">(</span><span class="n">w</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">w</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">==</span> <span class="n">best</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">and</span> <span class="n">w</span><span class="p">[</span><span class="n">j</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="n">best</span><span class="p">[</span><span class="mi">1</span><span class="p">]:</span>
+                <span class="n">nw</span><span class="p">.</span><span class="nf">append</span><span class="p">(</span><span class="n">new_id</span><span class="p">)</span>
+                <span class="n">j</span> <span class="o">+=</span> <span class="mi">2</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">nw</span><span class="p">.</span><span class="nf">append</span><span class="p">(</span><span class="n">w</span><span class="p">[</span><span class="n">j</span><span class="p">])</span>
+                <span class="n">j</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="n">words</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">nw</span>
+        <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="nf">zip</span><span class="p">(</span><span class="n">nw</span><span class="p">,</span> <span class="n">nw</span><span class="p">[</span><span class="mi">1</span><span class="p">:]):</span>
+            <span class="n">pair_counts</span><span class="p">[</span><span class="n">p</span><span class="p">]</span> <span class="o">+=</span> <span class="n">f</span>
+            <span class="n">where</span><span class="p">[</span><span class="n">p</span><span class="p">].</span><span class="nf">add</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+</code></pre></div></div>
+
+<h2 id="입력과-출력-실제-실행-결과">입력과 출력 (실제 실행 결과)</h2>
+
+<p><strong>학습 입력</strong>: 텍스트 앞 500만 글자. <strong>학습 결과</strong>: merge 규칙 1788개 + 특수 토큰 4개 = 어휘 2048개.</p>
+
+<p>처음 합쳐진 쌍과 마지막에 합쳐진 쌍:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>순서</th>
+      <th>합쳐진 조각</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>처음 20개</td>
+      <td><code class="language-plaintext highlighter-rouge">he</code>, <code class="language-plaintext highlighter-rouge">␣t</code>, <code class="language-plaintext highlighter-rouge">␣a</code>, <code class="language-plaintext highlighter-rouge">␣s</code>, <code class="language-plaintext highlighter-rouge">␣w</code>, <code class="language-plaintext highlighter-rouge">nd</code>, <code class="language-plaintext highlighter-rouge">␣the</code>, <code class="language-plaintext highlighter-rouge">ed</code>, <code class="language-plaintext highlighter-rouge">␣b</code>, <code class="language-plaintext highlighter-rouge">␣to</code>, <code class="language-plaintext highlighter-rouge">␣and</code>, …</td>
+    </tr>
+    <tr>
+      <td>마지막 20개</td>
+      <td><code class="language-plaintext highlighter-rouge">␣hiding</code>, <code class="language-plaintext highlighter-rouge">␣shelf</code>, <code class="language-plaintext highlighter-rouge">␣crab</code>, <code class="language-plaintext highlighter-rouge">␣giant</code>, <code class="language-plaintext highlighter-rouge">␣patient</code>, <code class="language-plaintext highlighter-rouge">␣Whiskers</code>, <code class="language-plaintext highlighter-rouge">␣string</code>, <code class="language-plaintext highlighter-rouge">␣fixed</code>, …</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>(<code class="language-plaintext highlighter-rouge">␣</code> 는 공백. 단어 앞 공백까지 한 토큰에 들어갑니다.)</p>
+
+<p><strong>인코딩 예시</strong> — 65글자 문장이 24개 토큰이 됩니다:</p>
+
+<p><img src="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/00_tokens.png" alt="token boundaries" /></p>
+
+<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>입력 : Tom said, "I think my ball fell into the pit." It cost 125 coins.
+id   : [736, 322, 44, 316, 73, 1121, 623, 469, 1061, 706, 262, 278, 273, 400, 431, 598, 351, 32, 49, 50, 53, 598, 1414, 46]
+</code></pre></div></div>
+
+<ul>
+  <li>흔한 단어(<code class="language-plaintext highlighter-rouge">␣think</code>, <code class="language-plaintext highlighter-rouge">␣ball</code>)는 통째로 한 토큰입니다.</li>
+  <li>드문 단어 <code class="language-plaintext highlighter-rouge">pit</code>, <code class="language-plaintext highlighter-rouge">cost</code>, <code class="language-plaintext highlighter-rouge">coins</code> 는 <code class="language-plaintext highlighter-rouge">␣p</code>+<code class="language-plaintext highlighter-rouge">it</code>, <code class="language-plaintext highlighter-rouge">␣co</code>+<code class="language-plaintext highlighter-rouge">st</code>, <code class="language-plaintext highlighter-rouge">␣co</code>+<code class="language-plaintext highlighter-rouge">ins</code> 로 쪼개집니다. 처음 보는 단어도 조각으로 표현할 수 있으니 “모르는 단어”가 없습니다.</li>
+  <li>숫자 <code class="language-plaintext highlighter-rouge">125</code> 는 항상 <code class="language-plaintext highlighter-rouge">1</code>,<code class="language-plaintext highlighter-rouge">2</code>,<code class="language-plaintext highlighter-rouge">5</code> 로 한 자리씩 쪼개지도록 사전 분할 규칙을 넣었습니다 (Llama 방식). 2편의 덧셈 학습이 이 덕분에 가능합니다.</li>
+</ul>
+
+<p><strong>대화용 특수 토큰</strong> — 2편(SFT)에서 쓸 형식:</p>
+
+<div class="language-text highlighter-rouge"><div class="highlight"><pre class="highlight"><code>&lt;|user|&gt; What ␣is ␣ 2 3 + 4 5 ? &lt;|assistant|&gt; 6 8 &lt;|end|&gt;
+[2045, 1109, 434, 32, 50, 51, 43, 52, 53, 63, 2046, 54, 56, 2047]
+</code></pre></div></div>
+
+<p>특수 토큰은 merge 로 만들어지지 않고, 문자열 그대로 매칭되어 고정 id(2044~2047)를 받습니다.</p>
+
+<p><strong>학습 데이터에 없던 문자</strong> — <code class="language-plaintext highlighter-rouge">안녕 LLM!</code> 은 10개 토큰이 됩니다. 한글 한 글자가 UTF-8 3바이트라서, 이 토크나이저에서는 바이트 단위로 쪼개져 비효율적입니다. 다국어 모델의 어휘가 10만 개 이상으로 큰 이유입니다.</p>
+
+<h2 id="그래프">그래프</h2>
+
+<p><img src="https://jeonghyeon.kim/blog/assets/images/posts/llm-study/00_bpe.png" alt="bpe" /></p>
+
+<ul>
+  <li><strong>왼쪽</strong>: merge 할 때마다 그 쌍이 몇 번 나왔는지. 첫 merge(<code class="language-plaintext highlighter-rouge">he</code>)는 약 14만 번, 마지막은 약 100번입니다. 뒤로 갈수록 드문 조각만 남아서, 어휘를 더 키워도 얻는 것이 줄어듭니다.</li>
+  <li><strong>오른쪽</strong>: 어휘 크기별 압축률. 256(바이트만)에서는 토큰 1개 ≈ 글자 1개이고, 2048에서는 토큰 1개 ≈ 3.68글자입니다.</li>
+</ul>
+
+<h2 id="꼭-이해할-것">꼭 이해할 것</h2>
+
+<ol>
+  <li><strong>토큰 수 = 비용.</strong> 모델이 한 번에 보는 길이(context)와 학습·추론 계산량이 모두 토큰 단위입니다. 압축이 좋으면 같은 계산으로 더 긴 글을 다룹니다.</li>
+  <li><strong>어휘 크기의 트레이드오프.</strong> 어휘가 크면 시퀀스가 짧아지지만, 임베딩 행렬(어휘 × 차원)이 커지고 드문 토큰은 학습이 덜 됩니다. 이 실습에서는 어휘 2048 × 384차원 = 79만 파라미터로, 전체 1143만 중 7% 입니다.</li>
+  <li><strong>토크나이저는 모델과 한 몸.</strong> 모델은 id 2045 가 <code class="language-plaintext highlighter-rouge">&lt;|user|&gt;</code> 라는 것을 학습으로만 압니다. 토크나이저를 바꾸면 모델을 다시 학습해야 합니다.</li>
+  <li><strong>사전 분할 규칙이 능력에 영향을 줍니다.</strong> 숫자를 한 자리씩 자르지 않으면 <code class="language-plaintext highlighter-rouge">125</code> 가 하나의 토큰이 될 수도 있고, 그러면 자릿수 계산을 배우기 어려워집니다.</li>
+</ol>
+
+<h2 id="직접-해볼-실험">직접 해볼 실험</h2>
+
+<ul>
+  <li>어휘를 512 로 줄인 토크나이저를 만들고, 그 토크나이저로 1편의 사전학습을 다시 돌려 속도·품질이 어떻게 변하는지 보기</li>
+  <li>사전 분할 규칙에서 숫자를 묶도록(<code class="language-plaintext highlighter-rouge">\d</code> → <code class="language-plaintext highlighter-rouge">\d+</code>) 바꿨을 때 2편의 덧셈 정답률이 어떻게 되는지 보기</li>
+  <li>공개 모델의 토크나이저와 비교: <code class="language-plaintext highlighter-rouge">transformers.AutoTokenizer.from_pretrained("HuggingFaceTB/SmolLM2-135M-Instruct")</code> 로 같은 문장을 인코딩해 보기 (어휘 49,152개)</li>
+</ul>
+
+<hr />
+
+<p><a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-overview.html">연재 개요</a> · 다음: <a href="https://jeonghyeon.kim/blog/ai/llm/2026/12/08/llm-study-01-pretrain.html">1 — 사전학습</a></p>
+
+  </div>
+
+
+
+
+
+
+<div class="related-posts">
+  <h2>Related Posts</h2>
+  <ul class="related-posts-list">
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/ai/llm/2026/12/25/llm-visual-lab.html">
+                <span class="related-post-title">브라우저에서 LLM을 직접 학습시켜 보는 학습실: 토크나이저부터 이미지 생성까지 20개 장</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">ai</span>
+                  <span class="related-post-date">2026-12-25</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/ai/llm/2026/12/08/llm-study-11-public-models.html">
+                <span class="related-post-title">맥북에서 LLM 직접 학습하기 11 — 공개 모델에 RL 과 증류: TRL GRPO, 360M → 135M</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">ai</span>
+                  <span class="related-post-date">2026-12-08</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/ai/llm/2026/12/08/llm-study-10-rlhf.html">
+                <span class="related-post-title">맥북에서 LLM 직접 학습하기 10 — RLHF: 보상 모델과 보상 해킹</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">ai</span>
+                  <span class="related-post-date">2026-12-08</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+            
+            <li class="related-post-item">
+              <a href="/blog/ai/llm/2026/12/08/llm-study-09-dpo.html">
+                <span class="related-post-title">맥북에서 LLM 직접 학습하기 9 — DPO: 좋은 답·나쁜 답 쌍으로 학습하기</span>
+                <span class="related-post-meta">
+                  <span class="related-post-category">ai</span>
+                  <span class="related-post-date">2026-12-08</span>
+                </span>
+              </a>
+            </li>
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+          
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+      
+        
+        
+
+        
+
+        
+
+        
+      
+    
+
+    
+  </ul>
+</div>
+
+<style>
+.related-posts {
+  margin-top: 50px;
+  padding-top: 30px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.related-posts h2 {
+  margin-bottom: 20px;
+  font-size: 1.4em;
+  color: #333;
+}
+
+.related-posts-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 15px;
+}
+
+.related-post-item {
+  background: #f8f9fa;
+  border-radius: 8px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.related-post-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.related-post-item a {
+  display: block;
+  padding: 15px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.related-post-title {
+  display: block;
+  font-weight: 600;
+  color: #0366d6;
+  margin-bottom: 8px;
+  font-size: 0.95em;
+  line-height: 1.4;
+}
+
+.related-post-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8em;
+  color: #666;
+}
+
+.related-post-category {
+  background: #e0e0e0;
+  padding: 2px 8px;
+  border-radius: 4px;
+  text-transform: capitalize;
+}
+
+@media (max-width: 600px) {
+  .related-posts-list {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+<section class="post-comments">
+  <h2>Comments</h2>
+  <script src="https://giscus.app/client.js"
+          data-repo="dss99911/dss99911.github.io"
+          data-repo-id="R_kgDOK1J8gQ"
+          data-category="Announcements"
+          data-category-id="DIC_kwDOK1J8gc4C0Sct"
+          data-mapping="pathname"
+          data-strict="0"
+          data-reactions-enabled="1"
+          data-emit-metadata="0"
+          data-input-position="top"
+          data-theme="preferred_color_scheme"
+          data-lang="ko"
+          data-loading="lazy"
+          crossorigin="anonymous"
+          async>
+  </script>
+</section>
+
+<style>
+.post-comments {
+  margin-top: 60px;
+  padding-top: 30px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.post-comments h2 {
+  margin-bottom: 20px;
+  font-size: 1.5em;
+}
+</style>
+<a class="u-url" href="/blog/ai/llm/2026/12/08/llm-study-00-tokenizer.html" hidden></a>
+</article>
+
+      </div>
+    </main><footer class="site-footer h-card">
+  <data class="u-url" href="/blog/"></data>
+
+  <div class="wrapper">
+
+    <h2 class="footer-heading">Hyun&#39;s Tech Blog</h2>
+
+    <div class="footer-col-wrapper">
+      <div class="footer-col footer-col-1">
+        <ul class="contact-list">
+          <li class="p-name">Hyun&#39;s Tech Blog</li><li><a class="u-email" href="mailto:dss99911@gmail.com">dss99911@gmail.com</a></li></ul>
+      </div>
+
+      <div class="footer-col footer-col-2"><ul class="social-media-list"><li><a href="https://github.com/dss99911"><svg class="svg-icon"><use xlink:href="/blog/assets/minima-social-icons.svg#github"></use></svg> <span class="username">dss99911</span></a></li></ul>
+</div>
+
+      <div class="footer-col footer-col-3">
+        <p>보안과 AI 활용 팁을 공유하는 Hyun의 기술 블로그. macOS·Linux 보안 모델, 네트워크·인증, 모바일 보안, AI 에이전트 자동화.</p>
+        <p><a href="/blog/privacy-policy/">Privacy Policy</a> · <a href="/blog/contact/">Contact</a></p>
+      </div>
+    </div>
+
+  </div>
+
+</footer>
+</body>
+
+</html>
