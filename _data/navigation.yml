@@ -16,9 +16,5 @@
   dropdown:
   - name: Architecture
     link: /Architecture/
-- name: Tools
-  dropdown:
-  - name: Python
-    link: /Python/
 - name: About
   link: /about

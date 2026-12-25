@@ -150,12 +150,16 @@ def generate_category_page(category: str, menu: str) -> str:
         permalink = f"/{title.replace(' ', '-')}/"
         cat_value = category
 
+    # A new list has only a post or two, so search engines are told to skip it.
+    # Delete the noindex and sitemap lines from the page once it has about five posts.
     return f"""---
 layout: category
 permalink: {permalink}
 title: {title}
 category: {cat_value}
 menu: {menu}
+noindex: true
+sitemap: false
 ---
 """
 
