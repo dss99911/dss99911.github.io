@@ -1,6 +1,7 @@
 ---
 layout: page
 title: Privacy Policy
+description: "Hyun's Tech Blog가 쓰는 Google Analytics, AdSense, Giscus 댓글이 어떤 정보를 수집하고 어떻게 끄는지 설명합니다."
 permalink: /privacy-policy/
 ---
 

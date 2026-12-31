@@ -1,6 +1,7 @@
 ---
 layout: page
 title: About
+description: "보안과 AI 활용 팁을 직접 설정하고 써 보며 정리하는 블로그와 운영자 Hyun을 소개합니다."
 permalink: /about/
 ---
 

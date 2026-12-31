@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "Simple Android Architecture : Refactoring to new architecture"
+description: "How I moved an Android app to a new base architecture step by step: a separate architecture module, a sample module, one module per feature, and the problems I hit."
 date: 2023-12-23 01:05:37 +0900
 categories: [android, architecture]
 redirect_from:

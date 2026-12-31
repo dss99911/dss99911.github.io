@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "Simple Android Architecture : Testing efficiently with Android X"
+description: "How to keep Android tests cheap to write: mock only the API, reuse the same mock for manual testing, and test ViewModel, Fragment and Activity by their inputs and outputs."
 date: 2023-12-23 01:05:37 +0900
 categories: [android, architecture]
 redirect_from:

@@ -1,6 +1,7 @@
 ---
 layout: post
 title: "Simple Android Architecture : MVVM concept and reduce boilerplate code on Activity/Fragment/ViewModel"
+description: "Cut repeated Activity, Fragment and ViewModel code with base classes and Koin, and see what each part of MVVM should and should not do, with Kotlin examples."
 date: 2023-12-24 01:05:37 +0900
 categories: [android, architecture]
 redirect_from:

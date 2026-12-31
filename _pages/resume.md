@@ -1,6 +1,7 @@
 ---
 layout: page
 title: Resume
+description: "Android 개발로 시작해 데이터·ML 엔지니어로 일하는 Hyun의 이력서입니다. 경력, 기술 스택, 개인 프로젝트를 정리했습니다."
 permalink: /resume/
 ---
 

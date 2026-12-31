@@ -1,6 +1,7 @@
 ---
 layout: page
 title: Contact
+description: "블로그 글의 오류 신고, 협업, 저작권 문의를 보내는 이메일 주소와 답변에 걸리는 기간을 안내합니다."
 permalink: /contact/
 ---
 
