@@ -22,13 +22,13 @@ This article will explain the difference of each. and why we have to use Corouti
 4. Reactive Extensions (ex: RxJava)
 5. Coroutine
 
-# Index
+## Index
 
 1. Example of 5 approaches
 2. Why use Coroutine
 3. Suggestion of Coroutine Usage
 
-# Prerequisite
+## Prerequisite
 
 In this article, I use these knowledge. If you don’t have experience of that, Kindly check the link below.
 
@@ -39,12 +39,12 @@ In this article, I use these knowledge. If you don’t have experience of that, 
 - [Kotlin Coroutine](https://kotlinlang.org/docs/tutorials/coroutines/async-programming.html) : this article handle how to use coroutine, instead what is Coroutine
 - MVVM, Observer pattern
 
-# Example of 5 approaches
+## Example of 5 approaches
 
 I’ll show the example of calling 2 apis in sequence  
 You can see the difference by them.
 
-## Threading
+### Threading
 
 <script src="https://gist.github.com/dss99911/ec91de85c4ec40ba9a8ac650c054d5c3.js"></script>
 
@@ -57,7 +57,7 @@ But, There are [performance drawbacks](https://kotlinlang.org/docs/tutorials/co
 
 So, in _MVP_ period, we used callback even if the code readability not that good.
 
-## Callback
+### Callback
 
 <script src="https://gist.github.com/dss99911/69764569846e3d20f4d0b3243acbf166.js"></script>
 
@@ -73,7 +73,7 @@ see [more drawbacks](https://kotlinlang.org/docs/tutorials/coroutines/async-pro
 
 That’s why Chaining or Reactive Extensions approaches come out.
 
-## Chaining
+### Chaining
 
 Actually, I call it ‘chaining’ because this approach chains the calls. but I don’t know proper designation.
 
@@ -94,7 +94,7 @@ But, There are some drawbacks as well.
     Yet, each call is divided by _switchMap_(). so, it’s difficult to communicate between each _swithMap_ code block
 2. There are [detailed drawbacks](https://kotlinlang.org/docs/tutorials/coroutines/async-programming.html#futures-promises-et-al)
 
-## Reactive Extensions
+### Reactive Extensions
 
 <script src="https://gist.github.com/dss99911/4a230fafee19b5fe368d514a89c431cf.js"></script>
 
@@ -123,7 +123,7 @@ I’ll handle only two cases below. because, we mostly experience the two cases 
 - single data -> use `suspend` function
 - changeable data -> use `LiveData`
 
-# Why use _Coroutine_?
+## Why use _Coroutine_?
 
 Finally, I introduce _Coroutine_.
 
@@ -138,7 +138,7 @@ and RxJava is originated from _Chaining,_ That’s why RxJava provides much of
 
 but, if we call the asynchronous api in synchronous way and the api returns actual data(not wrapped), we can process easily and straight-forwardly the complicated logic which the _Chaining_ approach has to process complicatedly.
 
-# Suggestion of Coroutine Usage
+## Suggestion of Coroutine Usage
 
 The concept is same with the sample code of Coroutine.
 
@@ -154,7 +154,7 @@ As sample shows just simple case, I would like to explain how to handle complica
 - Retry
 - Handle changes in _Room_ database
 
-## Handle sever logical error
+### Handle sever logical error
 
 There are two suggestions
 

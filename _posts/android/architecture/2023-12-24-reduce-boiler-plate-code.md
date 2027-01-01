@@ -15,7 +15,7 @@ This is one of [series of Simple Android Architecture](https://github.com/dss99
 
 This article shows how to reduce boilerplate and how to focus on business logic only
 
-# Prerequisite
+## Prerequisite
 
 - Jetpack Navigation
 - Koin

@@ -17,10 +17,13 @@ permalink: /tags/
   <div id="all-tags" class="all-tags">
     <h2>All Tags</h2>
     <div class="tag-cloud">
-      {% assign sorted_tags = site.tags | sort_natural %}
-      {% for tag in sorted_tags %}
-        <a href="{{ '/tags/' | relative_url }}?tag={{ tag[0] | url_encode }}" class="tag-item" data-tag="{{ tag[0] }}">
-          {{ tag[0] }} <span class="tag-count">{{ tag[1].size }}</span>
+      {%- comment -%} sort the names, not site.tags itself: sort_natural treats that hash as a single item {%- endcomment -%}
+      {% assign tag_names = "" | split: "" %}
+      {% for tag in site.tags %}{% assign tag_names = tag_names | push: tag[0] %}{% endfor %}
+      {% assign tag_names = tag_names | sort_natural %}
+      {% for name in tag_names %}
+        <a href="{{ '/tags/' | relative_url }}?tag={{ name | url_encode }}" class="tag-item" data-tag="{{ name }}">
+          {{ name }} <span class="tag-count">{{ site.tags[name].size }}</span>
         </a>
       {% endfor %}
     </div>

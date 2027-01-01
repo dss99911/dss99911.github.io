@@ -22,7 +22,7 @@ This is one of [series of Simple Android Architecture](https://github.com/dss99
 - Thinking about TDD
 - Thinking about whole testing of client and server
 
-# Merit and Demerit of testing
+## Merit and Demerit of testing
 
 When I develop android application, I felt skeptical about testing by the reason below
 
@@ -50,7 +50,7 @@ But, I felt the necessity below as well
 - The time to build apk get longger whenever app get bigger. so, manual testing time increase as well
 - in some feature, it was difficult to make testing environment. in this case, I had to modify the code to test and rollback after test completed.
 
-# Requirement for testing
+## Requirement for testing
 
 Well, I showed the merit and demerit of testing.
 
@@ -63,11 +63,11 @@ So, I decided that if some condition below is satisfied, I will do testing.
 3. Reduce duplicate and boiler plate code of product as much as possible. in order to reduce test code for duplicate and boiler plate code as well.
 4. Writing test code should be easy. even novice also should test easily without deep technical understanding. in order for all developers in company to test without much knowledge
 
-# How to achieve the requirements
+## How to achieve the requirements
 
 Then, Let’s see how to achieve the requirement above.
 
-## Whenever writing test case, It’s not easy to make mock. mock code should be minimized.
+### Whenever writing test case, It’s not easy to make mock. mock code should be minimized.
 
 Let’s think about mock. why do we need mock?  
 Let’s say A class refer to B class.  
@@ -100,7 +100,7 @@ you can check the mock example [here](https://github.com/dss99911/simple-androi
 
 Well, now I minimized the mock code to just api.
 
-## The mock code should be able to be used on manual testing
+### The mock code should be able to be used on manual testing
 
 for testing, only api mock is required.
 
@@ -115,11 +115,11 @@ So, If you have staging flavor of Dev, and Prod. just add Mock flavor.
 and add your mock api class on mock flavor, inject the mock api.  
 now, you don’t need to rollback the code. and whenever you want to test with the mock api. just change the flavor to Mock and test.
 
-## Reduce duplicate and boiler plate code as much as possible. in order to reduce test code for duplicate and boiler plate code as well.
+### Reduce duplicate and boiler plate code as much as possible. in order to reduce test code for duplicate and boiler plate code as well.
 
 There are articles and samples [here](https://github.com/dss99911/simple-android-architecture#articles). you can see how to reduce boilerplate. so that, able to test on business logic only.
 
-## Writing test code should be easy. even novice also easily test without deep technical understanding.
+### Writing test code should be easy. even novice also easily test without deep technical understanding.
 
 I wrote base testing code for testing easily.  
 You can check how to use it by the sample
@@ -130,7 +130,7 @@ You can check how to use it by the sample
 - [Api test](https://github.com/dss99911/simple-android-architecture/blob/574c3763972bc7b639e9f99a48ad8965d4c04f68/sample-testing-codelab/src/test/java/com/example/android/architecture/blueprints/todoapp/data/source/remote/TaskApiTest.kt)
 - [Database test](https://github.com/dss99911/simple-android-architecture/blob/e1282e473373eb91e738306d273fa48593a86b8a/sample-testing-codelab/src/test/java/com/example/android/architecture/blueprints/todoapp/data/source/local/TasksDaoTest.kt)
 
-# How to test
+## How to test
 
 If you want to learn how to test with Android X
 
@@ -173,7 +173,7 @@ Additionally, I would like to explain how to test each component.
 
 You can run sample application and run testing code [here](https://github.com/dss99911/kotlin-simple-architecture/tree/android-architecture/sample-testing-codelab)
 
-# Thinking about TDD
+## Thinking about TDD
 
 When I try to apply TDD on real project,
 
@@ -195,7 +195,7 @@ It doesn’t require document. and test class is for listing up all the cases.
 so, It’s TDD. that thinking about all the cases. and list up on the test class.  
 Then, which one to write first between code and test code, is not matter in my thinking.
 
-# Thinking about whole testing of client and server
+## Thinking about whole testing of client and server
 
 I mentioned on the above that If dev server provide test api which control some condition. we don’t need mock class.
 

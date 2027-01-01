@@ -5,7 +5,7 @@ description: "Android 개발로 시작해 데이터·ML 엔지니어로 일하�
 permalink: /resume/
 ---
 
-# 김 정 현
+## 김 정 현
 
 [dss99911@gmail.com](mailto:dss99911@gmail.com) | [GitHub](https://github.com/dss99911) | [LinkedIn](http://www.linkedin.com/in/hyun-kim-7149b7b0) | [Blog](https://jeonghyeon.kim/blog/)
 
