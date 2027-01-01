@@ -28,7 +28,7 @@
 <!-- End Jekyll SEO tag -->
 
   <link rel="stylesheet" href="/blog/assets/main.css">
-  <link rel="stylesheet" href="/blog/assets/css/styles.css?v=1798759834"><link type="application/atom+xml" rel="alternate" href="https://jeonghyeon.kim/blog/feed.xml" title="Hyun&apos;s Tech Blog" /><!-- Google AdSense -->
+  <link rel="stylesheet" href="/blog/assets/css/styles.css?v=1798777266"><link type="application/atom+xml" rel="alternate" href="https://jeonghyeon.kim/blog/feed.xml" title="Hyun&apos;s Tech Blog" /><!-- Google AdSense -->
   <meta name="google-adsense-account" content="ca-pub-9477841224623557">
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9477841224623557" crossorigin="anonymous"></script>
 
@@ -132,7 +132,7 @@ This article will explain the difference of each. and why we have to use Corouti
   <li>Coroutine</li>
 </ol>
 
-<h1 id="index">Index</h1>
+<h2 id="index">Index</h2>
 
 <ol>
   <li>Example of 5 approaches</li>
@@ -140,7 +140,7 @@ This article will explain the difference of each. and why we have to use Corouti
   <li>Suggestion of Coroutine Usage</li>
 </ol>
 
-<h1 id="prerequisite">Prerequisite</h1>
+<h2 id="prerequisite">Prerequisite</h2>
 
 <p>In this article, I use these knowledge. If you don’t have experience of that, Kindly check the link below.</p>
 
@@ -153,12 +153,12 @@ This article will explain the difference of each. and why we have to use Corouti
   <li>MVVM, Observer pattern</li>
 </ul>
 
-<h1 id="example-of-5-approaches">Example of 5 approaches</h1>
+<h2 id="example-of-5-approaches">Example of 5 approaches</h2>
 
 <p>I’ll show the example of calling 2 apis in sequence<br />
 You can see the difference by them.</p>
 
-<h2 id="threading">Threading</h2>
+<h3 id="threading">Threading</h3>
 
 <script src="https://gist.github.com/dss99911/ec91de85c4ec40ba9a8ac650c054d5c3.js"></script>
 
@@ -171,7 +171,7 @@ In code simplicity, readability, maintenance perspective, <em>Thread</em> look
 
 <p>So, in <em>MVP</em> period, we used callback even if the code readability not that good.</p>
 
-<h2 id="callback">Callback</h2>
+<h3 id="callback">Callback</h3>
 
 <script src="https://gist.github.com/dss99911/69764569846e3d20f4d0b3243acbf166.js"></script>
 
@@ -189,7 +189,7 @@ In code simplicity, readability, maintenance perspective, <em>Thread</em> look
 
 <p>That’s why Chaining or Reactive Extensions approaches come out.</p>
 
-<h2 id="chaining">Chaining</h2>
+<h3 id="chaining">Chaining</h3>
 
 <p>Actually, I call it ‘chaining’ because this approach chains the calls. but I don’t know proper designation.</p>
 
@@ -214,7 +214,7 @@ In code simplicity, readability, maintenance perspective, <em>Thread</em> look
   <li>There are <a href="https://kotlinlang.org/docs/tutorials/coroutines/async-programming.html#futures-promises-et-al">detailed drawbacks</a></li>
 </ol>
 
-<h2 id="reactive-extensions">Reactive Extensions</h2>
+<h3 id="reactive-extensions">Reactive Extensions</h3>
 
 <script src="https://gist.github.com/dss99911/4a230fafee19b5fe368d514a89c431cf.js"></script>
 
@@ -249,7 +249,7 @@ Actually, I’m not sure I’m qualified to explain RxJava, as I didn’t have d
   <li>changeable data -&gt; use <code class="language-plaintext highlighter-rouge">LiveData</code></li>
 </ul>
 
-<h1 id="why-usecoroutine">Why use <em>Coroutine</em>?</h1>
+<h2 id="why-usecoroutine">Why use <em>Coroutine</em>?</h2>
 
 <p>Finally, I introduce <em>Coroutine</em>.</p>
 
@@ -264,7 +264,7 @@ and RxJava is originated from <em>Chaining,</em> That’s why RxJava provides 
 
 <p>but, if we call the asynchronous api in synchronous way and the api returns actual data(not wrapped), we can process easily and straight-forwardly the complicated logic which the <em>Chaining</em> approach has to process complicatedly.</p>
 
-<h1 id="suggestion-of-coroutine-usage">Suggestion of Coroutine Usage</h1>
+<h2 id="suggestion-of-coroutine-usage">Suggestion of Coroutine Usage</h2>
 
 <p>The concept is same with the sample code of Coroutine.</p>
 
@@ -282,7 +282,7 @@ and RxJava is originated from <em>Chaining,</em> That’s why RxJava provides 
   <li>Handle changes in <em>Room</em> database</li>
 </ul>
 
-<h2 id="handle-sever-logical-error">Handle sever logical error</h2>
+<h3 id="handle-sever-logical-error">Handle sever logical error</h3>
 
 <p>There are two suggestions</p>
 

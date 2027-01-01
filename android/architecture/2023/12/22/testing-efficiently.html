@@ -28,7 +28,7 @@
 <!-- End Jekyll SEO tag -->
 
   <link rel="stylesheet" href="/blog/assets/main.css">
-  <link rel="stylesheet" href="/blog/assets/css/styles.css?v=1798759834"><link type="application/atom+xml" rel="alternate" href="https://jeonghyeon.kim/blog/feed.xml" title="Hyun&apos;s Tech Blog" /><!-- Google AdSense -->
+  <link rel="stylesheet" href="/blog/assets/css/styles.css?v=1798777266"><link type="application/atom+xml" rel="alternate" href="https://jeonghyeon.kim/blog/feed.xml" title="Hyun&apos;s Tech Blog" /><!-- Google AdSense -->
   <meta name="google-adsense-account" content="ca-pub-9477841224623557">
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9477841224623557" crossorigin="anonymous"></script>
 
@@ -132,7 +132,7 @@
   <li>Thinking about whole testing of client and server</li>
 </ul>
 
-<h1 id="merit-and-demerit-of-testing">Merit and Demerit of testing</h1>
+<h2 id="merit-and-demerit-of-testing">Merit and Demerit of testing</h2>
 
 <p>When I develop android application, I felt skeptical about testing by the reason below</p>
 
@@ -170,7 +170,7 @@
   <li>in some feature, it was difficult to make testing environment. in this case, I had to modify the code to test and rollback after test completed.</li>
 </ul>
 
-<h1 id="requirement-for-testing">Requirement for testing</h1>
+<h2 id="requirement-for-testing">Requirement for testing</h2>
 
 <p>Well, I showed the merit and demerit of testing.</p>
 
@@ -185,11 +185,11 @@
   <li>Writing test code should be easy. even novice also should test easily without deep technical understanding. in order for all developers in company to test without much knowledge</li>
 </ol>
 
-<h1 id="how-to-achieve-the-requirements">How to achieve the requirements</h1>
+<h2 id="how-to-achieve-the-requirements">How to achieve the requirements</h2>
 
 <p>Then, Let’s see how to achieve the requirement above.</p>
 
-<h2 id="whenever-writing-test-case-its-not-easy-to-make-mock-mock-code-should-be-minimized">Whenever writing test case, It’s not easy to make mock. mock code should be minimized.</h2>
+<h3 id="whenever-writing-test-case-its-not-easy-to-make-mock-mock-code-should-be-minimized">Whenever writing test case, It’s not easy to make mock. mock code should be minimized.</h3>
 
 <p>Let’s think about mock. why do we need mock?<br />
 Let’s say A class refer to B class.<br />
@@ -224,7 +224,7 @@ But, other components don’t need mock as we can control it(if it’s database,
 
 <p>Well, now I minimized the mock code to just api.</p>
 
-<h2 id="the-mock-code-should-be-able-to-be-used-on-manual-testing">The mock code should be able to be used on manual testing</h2>
+<h3 id="the-mock-code-should-be-able-to-be-used-on-manual-testing">The mock code should be able to be used on manual testing</h3>
 
 <p>for testing, only api mock is required.</p>
 
@@ -239,11 +239,11 @@ But, other components don’t need mock as we can control it(if it’s database,
 <p>and add your mock api class on mock flavor, inject the mock api.<br />
 now, you don’t need to rollback the code. and whenever you want to test with the mock api. just change the flavor to Mock and test.</p>
 
-<h2 id="reduce-duplicate-and-boiler-plate-code-as-much-as-possible-in-order-to-reduce-test-code-for-duplicate-and-boiler-plate-code-as-well">Reduce duplicate and boiler plate code as much as possible. in order to reduce test code for duplicate and boiler plate code as well.</h2>
+<h3 id="reduce-duplicate-and-boiler-plate-code-as-much-as-possible-in-order-to-reduce-test-code-for-duplicate-and-boiler-plate-code-as-well">Reduce duplicate and boiler plate code as much as possible. in order to reduce test code for duplicate and boiler plate code as well.</h3>
 
 <p>There are articles and samples <a href="https://github.com/dss99911/simple-android-architecture#articles">here</a>. you can see how to reduce boilerplate. so that, able to test on business logic only.</p>
 
-<h2 id="writing-test-code-should-be-easy-even-novice-also-easily-test-without-deep-technical-understanding">Writing test code should be easy. even novice also easily test without deep technical understanding.</h2>
+<h3 id="writing-test-code-should-be-easy-even-novice-also-easily-test-without-deep-technical-understanding">Writing test code should be easy. even novice also easily test without deep technical understanding.</h3>
 
 <p>I wrote base testing code for testing easily.<br />
 You can check how to use it by the sample</p>
@@ -256,7 +256,7 @@ You can check how to use it by the sample</p>
   <li><a href="https://github.com/dss99911/simple-android-architecture/blob/e1282e473373eb91e738306d273fa48593a86b8a/sample-testing-codelab/src/test/java/com/example/android/architecture/blueprints/todoapp/data/source/local/TasksDaoTest.kt">Database test</a></li>
 </ul>
 
-<h1 id="how-to-test">How to test</h1>
+<h2 id="how-to-test">How to test</h2>
 
 <p>If you want to learn how to test with Android X</p>
 
@@ -310,7 +310,7 @@ You can check how to use it by the sample</p>
 
 <p>You can run sample application and run testing code <a href="https://github.com/dss99911/kotlin-simple-architecture/tree/android-architecture/sample-testing-codelab">here</a></p>
 
-<h1 id="thinking-about-tdd">Thinking about TDD</h1>
+<h2 id="thinking-about-tdd">Thinking about TDD</h2>
 
 <p>When I try to apply TDD on real project,</p>
 
@@ -332,7 +332,7 @@ It doesn’t require document. and test class is for listing up all the cases.</
 <p>so, It’s TDD. that thinking about all the cases. and list up on the test class.<br />
 Then, which one to write first between code and test code, is not matter in my thinking.</p>
 
-<h1 id="thinking-about-whole-testing-of-client-and-server">Thinking about whole testing of client and server</h1>
+<h2 id="thinking-about-whole-testing-of-client-and-server">Thinking about whole testing of client and server</h2>
 
 <p>I mentioned on the above that If dev server provide test api which control some condition. we don’t need mock class.</p>
 
